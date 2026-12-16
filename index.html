@@ -154,7 +154,7 @@
   #pocket-overlay.active { display: flex; }
   #pocket-status { font-size: 13px; color: #94a3b8; letter-spacing: 0.5px; }
   #pocket-instruction {
-    font-size: 26px; font-weight: 800; line-height: 1.25; color: #ffffff;
+    font-size: 25px; font-weight: 800; line-height: 1.25; color: #ffffff;
     max-width: 92%;
   }
   #pocket-sub { font-size: 15px; color: #38bdf8; margin-top: 8px; font-weight: 600; }
@@ -241,7 +241,7 @@
     <div class="voice-section">
       <div class="voice-title">
         <span>🎧 Guidage Vocal (Poche Trail)</span>
-        <button type="button" id="btn-test-voice" style="width:auto; margin:0; padding:2px 7px; font-size:11px;" title="Tester le haut-parleur">🔊 Test</button>
+        <button type="button" id="btn-test-voice" style="width:auto; margin:0; padding:2px 7px; font-size:11px;" title="Tester les bips et la voix">🔊 Test</button>
       </div>
 
       <div class="gh-row">
@@ -502,6 +502,17 @@ function distMeters(a, b) {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
+function getBearing(a, b) {
+  const cosLat = Math.cos(a[1] * Math.PI / 180);
+  const dx = (b[0] - a[0]) * cosLat;
+  const dy = b[1] - a[1];
+  return Math.atan2(dx, dy) * 180 / Math.PI;
+}
+
+function normalizeAngle(deg) {
+  return ((deg + 540) % 360) - 180;
+}
+
 function snapLngLatToRoute(lngLat) {
   if (!routeGeoJSON || !routeGeoJSON.features || !routeGeoJSON.features[0]) return null;
   const coords = routeGeoJSON.features[0].geometry.coordinates;
@@ -730,6 +741,10 @@ map.on('click', (e) => {
   }
 });
 
+// =====================================================================
+// DÉTECTION INTELLIGENTE DES VIRAGES, ENCHAÎNEMENTS COURTS & RONDS-POINTS
+// =====================================================================
+
 function translateBrouterTurn(code) {
   const c = String(code || '').toUpperCase();
   const mapCodes = {
@@ -748,9 +763,48 @@ function translateBrouterTurn(code) {
   return mapCodes[c] || null;
 }
 
+// Regroupe les consignes espacées de moins de 38 m (ex: droite puis gauche à 20 m, ou rond-point)
+function mergeConsecutiveTurns(rawHints) {
+  if (rawHints.length <= 1) return rawHints;
+  const merged = [];
+  let i = 0;
+
+  while (i < rawHints.length) {
+    const curr = rawHints[i];
+    const next = rawHints[i + 1];
+
+    if (next && distMeters(curr.lngLat, next.lngLat) <= 45) {
+      // Détection d'un rond-point (entrée à droite + sortie à droite avec courbure continue à gauche)
+      if (curr.inBearing !== undefined && next.outBearing !== undefined && curr.isRoundaboutLike) {
+        const netAngle = normalizeAngle(next.outBearing - curr.inBearing);
+        let rbText = 'Au rond-point, continuez tout droit';
+        if (netAngle < -35) rbText = 'Au rond-point, tournez à gauche';
+        else if (netAngle > 35) rbText = 'Au rond-point, tournez à droite';
+        merged.push({ lngLat: curr.lngLat, text: rbText });
+        i += 2;
+        continue;
+      }
+
+      // Enchaînement court de deux virages (ex: tourner à droite puis 20 m plus loin à gauche)
+      const dBetween = Math.round(distMeters(curr.lngLat, next.lngLat));
+      const secondAction = next.text.toLowerCase();
+      merged.push({
+        lngLat: curr.lngLat,
+        text: `${curr.text}, puis à ${dBetween} mètres, ${secondAction}`
+      });
+      i += 2;
+      continue;
+    }
+
+    merged.push({ lngLat: curr.lngLat, text: curr.text });
+    i++;
+  }
+  return merged;
+}
+
 function extractTurnHintsFromBrouter(geojson) {
-  const hints = [];
-  if (!geojson || !geojson.features || !geojson.features[0]) return hints;
+  const rawHints = [];
+  if (!geojson || !geojson.features || !geojson.features[0]) return rawHints;
   const props = geojson.features[0].properties || {};
   const messages = props.messages || [];
 
@@ -767,31 +821,55 @@ function extractTurnHintsFromBrouter(geojson) {
       const rawLat = latIdx !== -1 ? parseFloat(row[latIdx]) / 1e6 : null;
       const cmd = cmdIdx !== -1 ? row[cmdIdx] : '';
       const text = translateBrouterTurn(cmd);
-      if (rawLon && rawLat && text && cmd !== 'C') hints.push({ lngLat: [rawLon, rawLat], text });
+      if (rawLon && rawLat && text && cmd !== 'C') {
+        rawHints.push({ lngLat: [rawLon, rawLat], text });
+      }
     }
   }
 
-  if (hints.length === 0) {
+  // Analyse géométrique (utilisée sur les GPX chargés depuis GitHub ou en local)
+  if (rawHints.length === 0) {
     const coords = geojson.features[0].geometry.coordinates;
-    let accumDist = 0;
-    for (let i = 1; i < coords.length - 1; i++) {
-      accumDist += distMeters(coords[i - 1], coords[i]);
-      if (accumDist < 45) continue;
-      const b1 = Math.atan2(coords[i][0] - coords[i - 1][0], coords[i][1] - coords[i - 1][1]) * 180 / Math.PI;
-      const b2 = Math.atan2(coords[i + 1][0] - coords[i][0], coords[i + 1][1] - coords[i][1]) * 180 / Math.PI;
-      let diff = ((b2 - b1 + 540) % 360) - 180;
+    // Sous-échantillonner à ~12 m minimum pour lisser les micro-zigzags GPS tout en gardant les virages à 20 m
+    const clean = [coords[0]];
+    for (let i = 1; i < coords.length; i++) {
+      if (distMeters(clean[clean.length - 1], coords[i]) >= 12 || i === coords.length - 1) {
+        clean.push(coords[i]);
+      }
+    }
+
+    for (let i = 1; i < clean.length - 1; i++) {
+      const inB = getBearing(clean[i - 1], clean[i]);
+      const outB = getBearing(clean[i], clean[i + 1]);
+      const diff = normalizeAngle(outB - inB);
+
       if (Math.abs(diff) >= 42 && Math.abs(diff) <= 165) {
         let dir = '';
         if (diff > 115) dir = 'Tournez franchement à droite';
         else if (diff > 42) dir = 'Tournez à droite';
         else if (diff < -115) dir = 'Tournez franchement à gauche';
         else dir = 'Tournez à gauche';
-        hints.push({ lngLat: [coords[i][0], coords[i][1]], text: dir });
-        accumDist = 0;
+
+        // Vérifier si ce virage à droite est l'entrée d'un rond-point (suivi d'une courbe à gauche)
+        let isRb = false;
+        if (diff > 25 && diff < 85 && i + 2 < clean.length) {
+          const nextB = getBearing(clean[i + 1], clean[i + 2]);
+          const nextDiff = normalizeAngle(nextB - outB);
+          if (nextDiff < -20) isRb = true;
+        }
+
+        rawHints.push({
+          lngLat: [clean[i][0], clean[i][1]],
+          text: dir,
+          inBearing: inB,
+          outBearing: outB,
+          isRoundaboutLike: isRb
+        });
       }
     }
   }
-  return hints;
+
+  return mergeConsecutiveTurns(rawHints);
 }
 
 async function updateRoute() {
@@ -903,7 +981,7 @@ document.getElementById('btn-export').onclick = () => {
 };
 
 // =====================================================================
-// MODULE GITHUB & GUIDAGE VOCAL (MODE POCHE TRAIL + LECTEUR MÉDIA)
+// MODULE GITHUB & GUIDAGE VOCAL (MODE POCHE TRAIL)
 // =====================================================================
 
 async function loadGithubGpxList() {
@@ -976,10 +1054,11 @@ function loadGpxStringOntoMap(gpxText, routeTitle = 'Parcours') {
 
   const rtepts = Array.from(xml.querySelectorAll('rtept'));
   if (rtepts.length > 0) {
-    cachedTurnHints = rtepts.map(r => ({
+    const rawRte = rtepts.map(r => ({
       lngLat: [parseFloat(r.getAttribute('lon')), parseFloat(r.getAttribute('lat'))],
       text: (r.querySelector('name')?.textContent || '').trim()
     })).filter(h => h.text);
+    cachedTurnHints = mergeConsecutiveTurns(rawRte);
   } else {
     cachedTurnHints = extractTurnHintsFromBrouter(routeGeoJSON);
   }
@@ -1015,100 +1094,48 @@ document.getElementById('gpx-file-input').onchange = (e) => {
   reader.readAsText(file);
 };
 
-// --- MAINTIEN AUDIO EN ARRIÈRE-PLAN (STYLE WEBRADIO / MEDIASESSION) ---
-let keepAliveAudio = null;
-
-function createSilentWavUrl() {
-  const sampleRate = 8000;
-  const numSamples = sampleRate * 2;
-  const buffer = new ArrayBuffer(44 + numSamples);
-  const view = new DataView(buffer);
-  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
-
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + numSamples, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate, true);
-  view.setUint16(32, 1, true);
-  view.setUint16(34, 8, true);
-  writeStr(36, 'data');
-  view.setUint32(40, numSamples, true);
-
-  for (let i = 0; i < numSamples; i++) view.setUint8(44 + i, i % 2 === 0 ? 128 : 129);
-  return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
-}
-
-function startBackgroundMediaSession(routeTitle) {
-  try {
-    if (!keepAliveAudio) {
-      keepAliveAudio = new Audio(createSilentWavUrl());
-      keepAliveAudio.loop = true;
-      keepAliveAudio.volume = 0.02;
-    }
-    keepAliveAudio.play().catch(() => {});
-
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: routeTitle || 'Guidage Vocal Actif',
-        artist: 'MapCapture Voice',
-        album: 'Poche Trail'
-      });
-      navigator.mediaSession.setActionHandler('pause', () => stopPocketNavigation());
-      navigator.mediaSession.setActionHandler('stop', () => stopPocketNavigation());
-    }
-  } catch (e) {}
-}
-
-function stopBackgroundMediaSession() {
-  try {
-    if (keepAliveAudio) { keepAliveAudio.pause(); keepAliveAudio.currentTime = 0; }
-    if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
-  } catch (e) {}
-}
-
-// --- SYNTHÈSE VOCALE + PRÉ-ALERTE BIP ---
+// --- SYNTHÈSE VOCALE + BIPS PERÇANTS (1100 HZ ANTI-VENT) ---
 let audioCtx = null;
 
-function playBeep(count = 2, freq = 880) {
+function playBeep(count = 2) {
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
     for (let i = 0; i < count; i++) {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.35, audioCtx.currentTime + i * 0.16);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.16 + 0.11);
+      osc.type = 'triangle'; // Son clair et perçant face au bruit du vent
+      osc.frequency.value = 1100;
+      const startT = audioCtx.currentTime + i * 0.15;
+      gain.gain.setValueAtTime(0.45, startT);
+      gain.gain.exponentialRampToValueAtTime(0.001, startT + 0.11);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
-      osc.start(audioCtx.currentTime + i * 0.16);
-      osc.stop(audioCtx.currentTime + i * 0.16 + 0.12);
+      osc.start(startT);
+      osc.stop(startT + 0.12);
     }
   } catch (e) {}
 }
 
-function speakGuidance(text, beepCount = 2, beepFreq = 880) {
+function speakGuidance(text, beepCount = 2) {
   if (!text) return;
-  if (beepCount > 0) playBeep(beepCount, beepFreq);
+  if (beepCount > 0) playBeep(beepCount);
   setTimeout(() => {
     if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
+    // Ne pas appeler cancel() pour laisser s'enchaîner deux alertes proches
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'fr-FR';
-    utter.rate = 0.96;
+    utter.rate = 0.98;
     utter.volume = 1.0;
     window.speechSynthesis.speak(utter);
-  }, beepCount > 0 ? beepCount * 160 + 120 : 0);
+  }, beepCount > 0 ? beepCount * 150 + 100 : 0);
 }
 
 document.getElementById('btn-test-voice').onclick = () => {
-  speakGuidance('Test haut-parleur. Dans 100 mètres, tournez à droite.', 2, 880);
+  speakGuidance('Test direction : tournez à droite, puis à 20 mètres, tournez à gauche.', 2);
+  setTimeout(() => {
+    speakGuidance('Test caméra : allumez la caméra.', 4);
+  }, 4200);
 };
 
 // --- MOTEUR DE NAVIGATION VOCALE EN TEMPS RÉEL ---
@@ -1148,7 +1175,6 @@ function startPocketNavigation() {
 
   buildNavigationEvents();
   requestScreenWakeLock();
-  startBackgroundMediaSession(lastRouteName);
 
   const overlay = document.getElementById('pocket-overlay');
   overlay.classList.add('active');
@@ -1158,7 +1184,7 @@ function startPocketNavigation() {
   document.getElementById('pocket-cam-badge').style.display = 'none';
 
   lastSpokenMessage = 'Guidage vocal démarré. Bonne sortie.';
-  speakGuidance(lastSpokenMessage, 2, 880);
+  speakGuidance(lastSpokenMessage, 2);
 
   geoWatchId = navigator.geolocation.watchPosition(
     (pos) => {
@@ -1179,7 +1205,7 @@ function startPocketNavigation() {
             lastSpokenMessage = msg;
             document.getElementById('pocket-instruction').innerText = ev.text;
             document.getElementById('pocket-sub').innerText = `Dans ~${Math.round(d)} m`;
-            speakGuidance(msg, 2, 880);
+            speakGuidance(msg, 2);
           } else if (!ev.warn20Done && d <= 28) {
             ev.warn20Done = true;
             ev.warn100Done = true;
@@ -1187,7 +1213,7 @@ function startPocketNavigation() {
             lastSpokenMessage = msg;
             document.getElementById('pocket-instruction').innerText = ev.text;
             document.getElementById('pocket-sub').innerText = 'MAINTENANT';
-            speakGuidance(msg, 2, 1040);
+            speakGuidance(msg, 2);
           }
           if (!ev.warn20Done && d < nearestDist) { nearestDist = d; nearestEvent = ev; }
         } else if (ev.type === 'cam') {
@@ -1198,7 +1224,7 @@ function startPocketNavigation() {
             badge.style.display = 'inline-block';
             badge.style.background = ev.label === 'CAM ON' ? '#16a34a' : '#dc2626';
             badge.innerText = ev.label;
-            speakGuidance(ev.text, 3, ev.label === 'CAM ON' ? 1150 : 660);
+            speakGuidance(ev.text, 4); // 4 bips clairs à 1100 Hz pour CAM ON et CAM OFF
           }
         }
       });
@@ -1214,7 +1240,6 @@ function startPocketNavigation() {
 }
 
 function stopPocketNavigation() {
-  stopBackgroundMediaSession();
   if (geoWatchId !== null) { navigator.geolocation.clearWatch(geoWatchId); geoWatchId = null; }
   if (wakeLockObj) { wakeLockObj.release().catch(() => {}); wakeLockObj = null; }
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -1225,7 +1250,8 @@ document.getElementById('btn-start-voice').onclick = startPocketNavigation;
 
 document.getElementById('pocket-overlay').addEventListener('click', (e) => {
   if (e.target.closest('#btn-unlock-pocket')) return;
-  speakGuidance(lastSpokenMessage, 1, 880);
+  window.speechSynthesis.cancel();
+  speakGuidance(lastSpokenMessage, 2);
 });
 
 const btnUnlock = document.getElementById('btn-unlock-pocket');
