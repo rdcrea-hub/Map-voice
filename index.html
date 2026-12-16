@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mapvoice-planer</title>
+<title>MapCapture Voice</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
@@ -25,11 +25,6 @@
   #panel.collapsed .header-row { margin-bottom: 0; }
   h3 { margin: 0; font-size: 15px; color: #111; }
 
-  .header-controls { display: flex; align-items: center; gap: 5px; }
-  #lang-select {
-    width: auto; padding: 3px 6px; margin: 0; font-size: 12px; font-weight: 600;
-    border-radius: 5px; border: 1px solid #ccc; background: #f8f9fa; cursor: pointer;
-  }
   #btn-toggle-panel {
     width: 26px; height: 26px; padding: 0; margin: 0; font-size: 15px; font-weight: bold;
     line-height: 1; background: #f1f3f4; border: 1px solid #ccc; border-radius: 5px;
@@ -148,7 +143,7 @@
   }
   .btn-del-wp:hover { background: #b91c1c; }
 
-  /* --- MODE POCHE TRAIL (ÉCRAN NOIR ANTI-FAUX CONTACTS) --- */
+  /* --- MODE POCHE TRAIL (ÉCRAN NOIR) --- */
   #pocket-overlay {
     display: none; position: fixed; inset: 0; z-index: 9999;
     background: #000000; color: #f8fafc;
@@ -186,35 +181,27 @@
 
 <div id="panel">
   <div class="header-row">
-    <h3 id="ui-title">MapCapture Voice</h3>
-    <div class="header-controls">
-      <select id="lang-select" title="Language / Langue">
-        <option value="fr">FR</option>
-        <option value="en">EN</option>
-        <option value="nl">NL</option>
-        <option value="de">DE</option>
-      </select>
-      <button id="btn-toggle-panel" title="Réduire / Agrandir">−</button>
-    </div>
+    <h3>MapCapture Voice</h3>
+    <button id="btn-toggle-panel" title="Réduire / Agrandir">−</button>
   </div>
 
   <div id="panel-body">
     <div class="search-row">
       <input type="text" id="search-input" placeholder="Aller à (ville, lieu)..." />
       <button id="btn-search" title="Rechercher">🔍</button>
-      <button id="btn-locate" title="Ma position">📍</button>
+      <button id="btn-locate" title="Ma position GPS">📍</button>
     </div>
 
-    <label class="chk"><input type="checkbox" id="chk-pano" checked> <span id="ui-pano">Traces Panoramax (bleu flash)</span></label>
-    <label class="chk"><input type="checkbox" id="chk-ravel" checked> <span id="ui-ravel">Réseau cyclable / RAVeL (magenta)</span></label>
-    <label class="chk"><input type="checkbox" id="chk-hiking"> <span id="ui-hiking">Sentiers pédestres balisés (jaune vif)</span></label>
-    <label class="chk"><input type="checkbox" id="chk-mapillary"> <span id="ui-mapillary">Traces Mapillary (vert fluo)</span></label>
-    <label class="chk"><input type="checkbox" id="chk-route" checked> <span id="ui-route">Trace GPX (gris / blanc)</span></label>
+    <label class="chk"><input type="checkbox" id="chk-pano" checked> Traces Panoramax (bleu flash)</label>
+    <label class="chk"><input type="checkbox" id="chk-ravel" checked> Réseau cyclable / RAVeL (magenta)</label>
+    <label class="chk"><input type="checkbox" id="chk-hiking"> Sentiers pédestres balisés (jaune vif)</label>
+    <label class="chk"><input type="checkbox" id="chk-mapillary"> Traces Mapillary (vert fluo)</label>
+    <label class="chk"><input type="checkbox" id="chk-route" checked> Trace GPX (gris / blanc)</label>
 
     <div class="inline-filter-row">
-      <label for="year-filter" id="ui-year-lbl">Photos depuis :</label>
+      <label for="year-filter">Photos depuis :</label>
       <select id="year-filter">
-        <option value="all" id="opt-year-all" selected>Toutes les années</option>
+        <option value="all" selected>Toutes les années</option>
         <option value="2026">2026</option>
         <option value="2025">2025</option>
         <option value="2024">2024</option>
@@ -227,15 +214,15 @@
       </select>
     </div>
 
-    <label class="lbl" for="profile" id="ui-profile-lbl">Profil de routage :</label>
+    <label class="lbl" for="profile">Profil de routage :</label>
     <select id="profile">
-      <option value="trekking" id="opt-trekking">Gravel / VTC / RAVeL</option>
-      <option value="mtb" id="opt-mtb">VTT / Sentiers</option>
-      <option value="road-strict" id="opt-fastbike">Route (asphalte uniquement)</option>
-      <option value="hiking-beta" id="opt-hiking">Piéton / Rando</option>
+      <option value="trekking">Gravel / VTC / RAVeL</option>
+      <option value="mtb">VTT / Sentiers</option>
+      <option value="road-strict">Route (asphalte uniquement)</option>
+      <option value="hiking-beta">Piéton / Rando</option>
     </select>
 
-    <label class="lbl" id="ui-mode-lbl">Action au clic sur la carte :</label>
+    <label class="lbl">Action au clic sur la carte :</label>
     <div class="mode-grid">
       <button type="button" class="mode-btn active-route" id="mode-route">📍 Tracé</button>
       <button type="button" class="mode-btn" id="mode-cam-on">🟢 CAM ON</button>
@@ -251,16 +238,15 @@
       <button class="secondary" id="btn-clear">Effacer</button>
     </div>
 
-    <!-- SECTION GUIDAGE VOCAL & PARCOURS SERVEUR -->
     <div class="voice-section">
       <div class="voice-title">
-        <span id="ui-voice-title">🎧 Guidage Vocal (Poche Trail)</span>
+        <span>🎧 Guidage Vocal (Poche Trail)</span>
         <button type="button" id="btn-test-voice" style="width:auto; margin:0; padding:2px 7px; font-size:11px;" title="Tester le haut-parleur">🔊 Test</button>
       </div>
 
       <div class="gh-row">
         <select id="gh-gpx-select">
-          <option value="">-- Parcours GitHub --</option>
+          <option value="">-- Parcours sur GitHub --</option>
         </select>
         <button type="button" class="secondary" id="btn-gh-refresh" title="Actualiser la liste GitHub">🔄</button>
       </div>
@@ -271,7 +257,7 @@
       <button type="button" class="voice-start" id="btn-start-voice">▶️ Démarrer Guidage Vocal</button>
     </div>
 
-    <div class="hint-footer" id="ui-hint">Clic carte : placer • Glisser : déplacer • Clic icône : supprimer</div>
+    <div class="hint-footer">Clic carte : placer • Glisser : déplacer • Clic icône : supprimer</div>
     <div class="hint-footer" style="margin-top:4px; color:#888; text-align:right;">by ClimbCam</div>
   </div>
 </div>
@@ -292,200 +278,14 @@
 </div>
 
 <script>
-// =====================================================================
-// CONFIGURATION DE TON NOUVEAU DÉPÔT GITHUB (À REMPLIR)
-// Crée un dossier "parcours" dans ce dépôt pour y glisser tes .gpx
-// =====================================================================
 const GITHUB_USER = 'rdcrea-hub';
 const GITHUB_REPO = 'Map-voice';
 const GITHUB_FOLDER = 'parcours';
-// =====================================================================
 
-const i18n = {
-  fr: {
-    title: "MapCapture Voice",
-    searchPh: "Aller à (ville, lieu)...",
-    searchTitle: "Rechercher",
-    locateTitle: "Ma position GPS",
-    pano: "Traces Panoramax (bleu flash)",
-    ravel: "Réseau cyclable / RAVeL (magenta)",
-    hiking: "Sentiers pédestres balisés (jaune vif)",
-    mapillary: "Traces Mapillary (vert fluo)",
-    route: "Trace GPX (gris / blanc)",
-    yearLbl: "Photos depuis :",
-    yearAll: "Toutes les années",
-    profileLbl: "Profil de routage :",
-    trekking: "Gravel / VTC / RAVeL",
-    mtb: "VTT / Sentiers",
-    fastbike: "Route (asphalte uniquement)",
-    hikingProfile: "Piéton / Rando",
-    modeLbl: "Action au clic sur la carte :",
-    modeRoute: "📍 Tracé",
-    exportBtn: "Télécharger le GPX",
-    promptRouteName: "Nom du parcours (fichier GPX & Garmin) :",
-    defaultRouteName: "MapCapture_Route",
-    loopBtn: "Fermer la boucle (retour départ)",
-    undoBtn: "↩️ Annuler",
-    clearBtn: "Effacer",
-    delPointBtn: "🗑️ Supprimer",
-    hintFooter: "Clic carte : placer • Glisser : déplacer • Clic icône : supprimer",
-    hintEmpty: "Distance : <b>0.00 km</b> | D+ : <b>0 m</b>",
-    hintOne: "1 point placé — clique un 2e point",
-    calculating: "Calcul du tracé BRouter...",
-    errRoute: "Aucune route trouvée (point hors route ?).",
-    errSearch: "Lieu introuvable.",
-    errGeo: "Géolocalisation indisponible ou refusée.",
-    alertNoRoute: "Trace d'abord un parcours sur la carte.",
-    alertNoRouteForCam: "Trace d'abord un parcours (au moins 2 points) avant de placer une alerte caméra sur le tracé.",
-    alertLoop: "Place au moins 2 points avant de fermer la boucle.",
-    statsFmt: (km, dplus, pts, cams) => `Distance : <b>${km} km</b> | D+ : <b>${dplus} m</b> (${pts} pts${cams > 0 ? `, ${cams} cam` : ''})`,
-    voiceTitle: "🎧 Guidage Vocal (Poche Trail)",
-    ghPlaceholder: "-- Parcours sur GitHub --",
-    ghNotConfigured: "-- Configurer GITHUB_USER --",
-    importLocalBtn: "📂 Ouvrir un GPX local",
-    startVoiceBtn: "▶️ Démarrer Guidage Vocal",
-    noRouteToGuide: "Trace un parcours sur la carte ou sélectionne un fichier GPX avant de démarrer le guidage vocal."
-  },
-  en: {
-    title: "MapCapture Voice",
-    searchPh: "Go to (city, place)...",
-    searchTitle: "Search",
-    locateTitle: "My location",
-    pano: "Panoramax coverage (electric blue)",
-    ravel: "Cycle routes / networks (magenta)",
-    hiking: "Marked hiking trails (bright yellow)",
-    mapillary: "Mapillary coverage (neon green)",
-    route: "GPX track (dark grey / white)",
-    yearLbl: "Photos since:",
-    yearAll: "All years",
-    profileLbl: "Routing profile:",
-    trekking: "Gravel / Trekking / Cycleways",
-    mtb: "MTB / Trails",
-    fastbike: "Road bike (paved only)",
-    hikingProfile: "Pedestrian / Hiking",
-    modeLbl: "Map click action:",
-    modeRoute: "📍 Route",
-    exportBtn: "Download GPX",
-    promptRouteName: "Route name (GPX file & Garmin):",
-    defaultRouteName: "MapCapture_Route",
-    loopBtn: "Close loop (back to start)",
-    undoBtn: "↩️ Undo",
-    clearBtn: "Clear",
-    delPointBtn: "🗑️ Delete",
-    hintFooter: "Click map: place • Drag: move • Click icon: delete",
-    hintEmpty: "Distance: <b>0.00 km</b> | Ascent: <b>0 m</b>",
-    hintOne: "1 waypoint placed — click a 2nd point",
-    calculating: "Calculating BRouter path...",
-    errRoute: "No road found (waypoint off-road?).",
-    errSearch: "Place not found.",
-    errGeo: "Geolocation unavailable or denied.",
-    alertNoRoute: "Draw a route on the map first.",
-    alertNoRouteForCam: "Draw a route first (at least 2 waypoints) so the camera alert can snap onto the track.",
-    alertLoop: "Place at least 2 waypoints before closing the loop.",
-    statsFmt: (km, dplus, pts, cams) => `Distance: <b>${km} km</b> | Ascent: <b>${dplus} m</b> (${pts} pts${cams > 0 ? `, ${cams} cam` : ''})`,
-    voiceTitle: "🎧 Voice Guidance (Trail Pocket)",
-    ghPlaceholder: "-- GitHub Routes --",
-    ghNotConfigured: "-- Set GITHUB_USER --",
-    importLocalBtn: "📂 Open local GPX",
-    startVoiceBtn: "▶️ Start Voice Guidance",
-    noRouteToGuide: "Draw a route or select a GPX file before starting voice guidance."
-  },
-  nl: {
-    title: "MapCapture Voice",
-    searchPh: "Ga naar (stad, plaats)...",
-    searchTitle: "Zoeken",
-    locateTitle: "Mijn locatie",
-    pano: "Panoramax-dekking (felblauw)",
-    ravel: "Fietsroutes / Knooppunten (magenta)",
-    hiking: "Gemarkeerde wandelpaden (felgeel)",
-    mapillary: "Mapillary-dekking (fluogroen)",
-    route: "GPX-track (donkergrijs / wit)",
-    yearLbl: "Foto's sinds:",
-    yearAll: "Alle jaren",
-    profileLbl: "Routeringsprofiel:",
-    trekking: "Gravel / Trekking / Fietspaden",
-    mtb: "MTB / Paden",
-    fastbike: "Racefiets (alleen verhard)",
-    hikingProfile: "Voetganger / Wandelen",
-    modeLbl: "Klikactie op de kaart:",
-    modeRoute: "📍 Route",
-    exportBtn: "GPX downloaden",
-    promptRouteName: "Naam van de route (GPX-bestand & Garmin):",
-    defaultRouteName: "MapCapture_Route",
-    loopBtn: "Lus sluiten (terug naar start)",
-    undoBtn: "↩️ Ongedaan maken",
-    clearBtn: "Wissen",
-    delPointBtn: "🗑️ Verwijderen",
-    hintFooter: "Klik kaart: plaatsen • Slepen: verplaatsen • Klik icoon: wissen",
-    hintEmpty: "Afstand: <b>0.00 km</b> | Stijging: <b>0 m</b>",
-    hintOne: "1 punt geplaatst — klik een 2e punt",
-    calculating: "BRouter-route berekenen...",
-    errRoute: "Geen verharde weg gevonden.",
-    errSearch: "Locatie niet gevonden.",
-    errGeo: "Locatiebepaling niet beschikbaar.",
-    alertNoRoute: "Teken eerst een route op de kaart.",
-    alertNoRouteForCam: "Teken eerst een route (minstens 2 punten) zodat het camerapunt aan de route vastklikt.",
-    alertLoop: "Plaats minstens 2 punten om de lus te sluiten.",
-    statsFmt: (km, dplus, pts, cams) => `Afstand: <b>${km} km</b> | Stijging: <b>${dplus} m</b> (${pts} ptn${cams > 0 ? `, ${cams} cam` : ''})`,
-    voiceTitle: "🎧 Spraakbegeleiding (Trailzak)",
-    ghPlaceholder: "-- GitHub Routes --",
-    ghNotConfigured: "-- Stel GITHUB_USER in --",
-    importLocalBtn: "📂 Lokaal GPX openen",
-    startVoiceBtn: "▶️ Start Spraakbegeleiding",
-    noRouteToGuide: "Teken eerst een route of kies een GPX-bestand."
-  },
-  de: {
-    title: "MapCapture Voice",
-    searchPh: "Gehe zu (Stadt, Ort)...",
-    searchTitle: "Suchen",
-    locateTitle: "Mein Standort",
-    pano: "Panoramax-Abdeckung (leuchtblau)",
-    ravel: "Radrouten / Knotenpunkte (magenta)",
-    hiking: "Markierte Wanderwege (Hellgelb)",
-    mapillary: "Mapillary-Abdeckung (neongrün)",
-    route: "GPX-Track (dunkelgrau / weiß)",
-    yearLbl: "Fotos seit:",
-    yearAll: "Alle Jahre",
-    profileLbl: "Routing-Profil:",
-    trekking: "Gravel / Trekking / Radwege",
-    mtb: "MTB / Trails",
-    fastbike: "Rennrad (nur Asphalt)",
-    hikingProfile: "Fußgänger / Wandern",
-    modeLbl: "Klick-Aktion auf der Karte:",
-    modeRoute: "📍 Strecke",
-    exportBtn: "GPX herunterladen",
-    promptRouteName: "Name der Strecke (GPX-Datei & Garmin):",
-    defaultRouteName: "MapCapture_Route",
-    loopBtn: "Schleife schließen (zum Start)",
-    undoBtn: "↩️ Rückgängig",
-    clearBtn: "Löschen",
-    delPointBtn: "🗑️ Löschen",
-    hintFooter: "Klick Karte: setzen • Ziehen: bewegen • Klick Symbol: löschen",
-    hintEmpty: "Distanz: <b>0.00 km</b> | Anstieg: <b>0 m</b>",
-    hintOne: "1 Wegpunkt gesetzt — klicke einen 2. Punkt",
-    calculating: "Berechne BRouter-Strecke...",
-    errRoute: "Keine asphaltierte Straße gefunden.",
-    errSearch: "Ort nicht gefunden.",
-    errGeo: "Standortermittlung nicht verfügbar.",
-    alertNoRoute: "Zeichne zuerst eine Route auf die Karte.",
-    alertNoRouteForCam: "Zeichne zuerst eine Route (mindestens 2 Wegpunkte), damit der Kamerapunkt auf der Strecke einrastet.",
-    alertLoop: "Setze mindestens 2 Wegpunkte, um die Schleife zu schließen.",
-    statsFmt: (km, dplus, pts, cams) => `Distanz: <b>${km} km</b> | Anstieg: <b>${dplus} m</b> (${pts} Pkt${cams > 0 ? `, ${cams} Cam` : ''})`,
-    voiceTitle: "🎧 Sprachführung (Trailtasche)",
-    ghPlaceholder: "-- GitHub Routen --",
-    ghNotConfigured: "-- GITHUB_USER setzen --",
-    importLocalBtn: "📂 Lokale GPX öffnen",
-    startVoiceBtn: "▶️ Sprachführung starten",
-    noRouteToGuide: "Zeichne zuerst eine Route oder wähle eine GPX-Datei."
-  }
-};
-
-const browserLang = (navigator.language || 'fr').slice(0, 2).toLowerCase();
-let currentLang = i18n[browserLang] ? browserLang : 'fr';
 let lastStats = null;
 let clickMode = 'route';
 let lastRouteName = '';
-let cachedTurnHints = []; // Consignes de virage BRouter en mémoire
+let cachedTurnHints = [];
 
 function setClickMode(mode) {
   clickMode = mode;
@@ -499,51 +299,15 @@ document.getElementById('mode-cam-on').onclick = () => setClickMode('cam-on');
 document.getElementById('mode-cam-off').onclick = () => setClickMode('cam-off');
 
 function refreshStatsDisplay() {
-  const t = i18n[currentLang];
   if (lastStats) {
-    document.getElementById('stats').innerHTML = t.statsFmt(lastStats.km, lastStats.dplus, lastStats.pts, camAlerts.length);
+    const camTxt = camAlerts.length > 0 ? `, ${camAlerts.length} cam` : '';
+    document.getElementById('stats').innerHTML = `Distance : <b>${lastStats.km} km</b> | D+ : <b>${lastStats.dplus} m</b> (${lastStats.pts} pts${camTxt})`;
   } else if (waypoints.length === 1) {
-    document.getElementById('stats').innerHTML = t.hintOne;
+    document.getElementById('stats').innerHTML = "1 point placé — clique un 2e point";
   } else {
-    document.getElementById('stats').innerHTML = t.hintEmpty;
+    document.getElementById('stats').innerHTML = "Distance : <b>0.00 km</b> | D+ : <b>0 m</b>";
   }
 }
-
-function applyLanguage(lang) {
-  currentLang = lang;
-  const t = i18n[lang];
-  document.documentElement.lang = lang;
-  document.getElementById('lang-select').value = lang;
-  document.getElementById('ui-title').innerText = t.title;
-  document.getElementById('search-input').placeholder = t.searchPh;
-  document.getElementById('btn-search').title = t.searchTitle;
-  document.getElementById('btn-locate').title = t.locateTitle;
-  document.getElementById('ui-pano').innerText = t.pano;
-  document.getElementById('ui-ravel').innerText = t.ravel;
-  document.getElementById('ui-hiking').innerText = t.hiking;
-  document.getElementById('ui-mapillary').innerText = t.mapillary;
-  document.getElementById('ui-route').innerText = t.route;
-  document.getElementById('ui-year-lbl').innerText = t.yearLbl;
-  document.getElementById('opt-year-all').innerText = t.yearAll;
-  document.getElementById('ui-profile-lbl').innerText = t.profileLbl;
-  document.getElementById('opt-trekking').innerText = t.trekking;
-  document.getElementById('opt-mtb').innerText = t.mtb;
-  document.getElementById('opt-fastbike').innerText = t.fastbike;
-  document.getElementById('opt-hiking').innerText = t.hikingProfile;
-  document.getElementById('ui-mode-lbl').innerText = t.modeLbl;
-  document.getElementById('mode-route').innerText = t.modeRoute;
-  document.getElementById('btn-export').innerText = t.exportBtn;
-  document.getElementById('btn-loop').innerText = t.loopBtn;
-  document.getElementById('btn-undo').innerText = t.undoBtn;
-  document.getElementById('btn-clear').innerText = t.clearBtn;
-  document.getElementById('ui-hint').innerText = t.hintFooter;
-  document.getElementById('ui-voice-title').innerText = t.voiceTitle;
-  document.getElementById('btn-import-gpx').innerText = t.importLocalBtn;
-  document.getElementById('btn-start-voice').innerText = t.startVoiceBtn;
-  refreshStatsDisplay();
-}
-
-document.getElementById('lang-select').onchange = (e) => applyLanguage(e.target.value);
 
 document.getElementById('btn-toggle-panel').onclick = () => {
   const panel = document.getElementById('panel');
@@ -570,9 +334,7 @@ maplibregl.addProtocol('greenravel', async (params) => {
     if (d[i + 3] > 0) {
       const r = d[i], g = d[i + 1], b = d[i + 2];
       if (Math.abs(r - g) > 15 || Math.abs(r - b) > 15) {
-        d[i] = 255;
-        d[i + 1] = 0;
-        d[i + 2] = 220;
+        d[i] = 255; d[i + 1] = 0; d[i + 2] = 220;
         d[i + 3] = Math.min(255, Math.round(d[i + 3] * 1.4));
       }
     }
@@ -602,9 +364,7 @@ maplibregl.addProtocol('cyanhiking', async (params) => {
       const isDarkText = (r < 60 && g < 60 && b < 60 && Math.abs(r - g) < 10 && Math.abs(r - b) < 10);
       const isWhiteBg = (r > 220 && g > 220 && b > 220 && Math.abs(r - g) < 10 && Math.abs(r - b) < 10);
       if (!isDarkText && !isWhiteBg) {
-        d[i] = 250;
-        d[i + 1] = 204;
-        d[i + 2] = 21;
+        d[i] = 250; d[i + 1] = 204; d[i + 2] = 21;
       }
     }
   }
@@ -630,57 +390,23 @@ const map = new maplibregl.Map({
         tileSize: 256,
         attribution: '© OpenStreetMap contributors'
       },
-      ravel: {
-        type: 'raster',
-        tiles: ['greenravel://tile.waymarkedtrails.org/cycling/{z}/{x}/{y}.png'],
-        tileSize: 256
-      },
-      hiking: {
-        type: 'raster',
-        tiles: ['cyanhiking://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png'],
-        tileSize: 256
-      },
-      panoramax: {
-        type: 'vector',
-        tiles: ['https://api.panoramax.xyz/api/map/{z}/{x}/{y}.mvt'],
-        minzoom: 7,
-        maxzoom: 15,
-        scheme: 'xyz'
-      },
-      mapillary: {
-        type: 'vector',
-        tiles: ['https://tiles.mapillary.com/maps/vtp/mly1_public/2/{z}/{x}/{y}?access_token=MLY|4142433049200173|72206abe5035850d6743b23a49c41333'],
-        minzoom: 6,
-        maxzoom: 14
-      }
+      ravel: { type: 'raster', tiles: ['greenravel://tile.waymarkedtrails.org/cycling/{z}/{x}/{y}.png'], tileSize: 256 },
+      hiking: { type: 'raster', tiles: ['cyanhiking://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png'], tileSize: 256 },
+      panoramax: { type: 'vector', tiles: ['https://api.panoramax.xyz/api/map/{z}/{x}/{y}.mvt'], minzoom: 7, maxzoom: 15, scheme: 'xyz' },
+      mapillary: { type: 'vector', tiles: ['https://tiles.mapillary.com/maps/vtp/mly1_public/2/{z}/{x}/{y}?access_token=MLY|4142433049200173|72206abe5035850d6743b23a49c41333'], minzoom: 6, maxzoom: 14 }
     },
     layers: [
       { id: 'osm-layer', type: 'raster', source: 'osm', layout: { visibility: 'visible' } },
       { id: 'ravel-layer', type: 'raster', source: 'ravel', paint: { 'raster-opacity': 1 } },
       { id: 'hiking-layer', type: 'raster', source: 'hiking', layout: { visibility: 'none' }, paint: { 'raster-opacity': 1 } },
-      {
-        id: 'mapillary-lines',
-        type: 'line',
-        source: 'mapillary',
-        'source-layer': 'sequence',
-        layout: { visibility: 'none' },
-        paint: { 'line-color': '#00e639', 'line-width': 3.0, 'line-opacity': 0.85 }
-      },
-      {
-        id: 'pano-lines',
-        type: 'line',
-        source: 'panoramax',
-        'source-layer': 'sequences',
-        paint: { 'line-color': '#0066ff', 'line-width': 3.5, 'line-opacity': 0.9 }
-      }
+      { id: 'mapillary-lines', type: 'line', source: 'mapillary', 'source-layer': 'sequence', layout: { visibility: 'none' }, paint: { 'line-color': '#00e639', 'line-width': 3.0, 'line-opacity': 0.85 } },
+      { id: 'pano-lines', type: 'line', source: 'panoramax', 'source-layer': 'sequences', paint: { 'line-color': '#0066ff', 'line-width': 3.5, 'line-opacity': 0.9 } }
     ]
   }
 });
 
 map.transformRequest = (url) => {
-  if (url.includes('api.panoramax.xyz')) {
-    return { url, headers: { 'Accept': 'application/vnd.mapbox-vector-tile' } };
-  }
+  if (url.includes('api.panoramax.xyz')) return { url, headers: { 'Accept': 'application/vnd.mapbox-vector-tile' } };
   return { url };
 };
 
@@ -688,35 +414,22 @@ map.addControl(new maplibregl.NavigationControl(), 'top-right');
 
 function applyYearFilter(yearVal) {
   if (!map.getLayer('pano-lines') || !map.getLayer('mapillary-lines')) return;
-
   if (yearVal === 'all') {
     map.setFilter('pano-lines', null);
     map.setFilter('mapillary-lines', null);
     return;
   }
-
   const yearNum = parseInt(yearVal, 10);
   const startIso = `${yearNum}-01-01`;
   const startMs = Date.UTC(yearNum, 0, 1);
 
-  const panoDateExpr = [
-    'coalesce',
-    ['get', 'date'],
-    ['get', 'datetime'],
-    ['get', 'created_at'],
-    ['get', 'ts']
-  ];
+  const panoDateExpr = ['coalesce', ['get', 'date'], ['get', 'datetime'], ['get', 'created_at'], ['get', 'ts']];
   map.setFilter('pano-lines', [
     'any',
     ['all', ['==', ['typeof', panoDateExpr], 'string'], ['>=', ['slice', panoDateExpr, 0, 10], startIso]],
     ['all', ['==', ['typeof', panoDateExpr], 'number'], ['>=', panoDateExpr, startMs]]
   ]);
-
-  map.setFilter('mapillary-lines', [
-    'all',
-    ['has', 'captured_at'],
-    ['>=', ['get', 'captured_at'], startMs]
-  ]);
+  map.setFilter('mapillary-lines', ['all', ['has', 'captured_at'], ['>=', ['get', 'captured_at'], startMs]]);
 }
 
 document.getElementById('year-filter').onchange = (e) => applyYearFilter(e.target.value);
@@ -728,25 +441,16 @@ function setRouteVisibility(visible) {
   if (map.getLayer('route-dash')) map.setLayoutProperty('route-dash', 'visibility', vis);
 }
 
-document.getElementById('chk-pano').onchange = (e) => {
-  map.setLayoutProperty('pano-lines', 'visibility', e.target.checked ? 'visible' : 'none');
-};
-document.getElementById('chk-ravel').onchange = (e) => {
-  map.setLayoutProperty('ravel-layer', 'visibility', e.target.checked ? 'visible' : 'none');
-};
-document.getElementById('chk-hiking').onchange = (e) => {
-  map.setLayoutProperty('hiking-layer', 'visibility', e.target.checked ? 'visible' : 'none');
-};
-document.getElementById('chk-mapillary').onchange = (e) => {
-  map.setLayoutProperty('mapillary-lines', 'visibility', e.target.checked ? 'visible' : 'none');
-};
+document.getElementById('chk-pano').onchange = (e) => map.setLayoutProperty('pano-lines', 'visibility', e.target.checked ? 'visible' : 'none');
+document.getElementById('chk-ravel').onchange = (e) => map.setLayoutProperty('ravel-layer', 'visibility', e.target.checked ? 'visible' : 'none');
+document.getElementById('chk-hiking').onchange = (e) => map.setLayoutProperty('hiking-layer', 'visibility', e.target.checked ? 'visible' : 'none');
+document.getElementById('chk-mapillary').onchange = (e) => map.setLayoutProperty('mapillary-lines', 'visibility', e.target.checked ? 'visible' : 'none');
 document.getElementById('chk-route').onchange = (e) => setRouteVisibility(e.target.checked);
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
     e.preventDefault();
-    const chk = document.getElementById('chk-route');
-    setRouteVisibility(!chk.checked);
+    setRouteVisibility(!document.getElementById('chk-route').checked);
   }
 });
 
@@ -759,20 +463,20 @@ async function searchLocation() {
     if (data && data.length > 0) {
       map.flyTo({ center: [parseFloat(data[0].lon), parseFloat(data[0].lat)], zoom: 13 });
     } else {
-      alert(i18n[currentLang].errSearch);
+      alert("Lieu introuvable.");
     }
   } catch (e) {
-    alert(i18n[currentLang].errSearch);
+    alert("Lieu introuvable.");
   }
 }
 document.getElementById('btn-search').onclick = searchLocation;
 document.getElementById('search-input').onkeydown = (e) => { if (e.key === 'Enter') searchLocation(); };
 
 document.getElementById('btn-locate').onclick = () => {
-  if (!navigator.geolocation) return alert(i18n[currentLang].errGeo);
+  if (!navigator.geolocation) return alert("Géolocalisation indisponible ou refusée.");
   navigator.geolocation.getCurrentPosition(
     (pos) => map.flyTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: 13 }),
-    () => alert(i18n[currentLang].errGeo)
+    () => alert("Géolocalisation indisponible ou refusée.")
   );
 };
 
@@ -803,37 +507,23 @@ function snapLngLatToRoute(lngLat) {
   const coords = routeGeoJSON.features[0].geometry.coordinates;
   if (!coords || coords.length < 2) return null;
 
-  const px = lngLat[0];
-  const py = lngLat[1];
+  const px = lngLat[0], py = lngLat[1];
   const cosLat = Math.cos(py * Math.PI / 180);
-
   let bestDistSq = Infinity;
   let bestPoint = [coords[0][0], coords[0][1]];
 
   for (let i = 0; i < coords.length - 1; i++) {
     const ax = coords[i][0], ay = coords[i][1];
     const bx = coords[i + 1][0], by = coords[i + 1][1];
-
-    const abx = (bx - ax) * cosLat;
-    const aby = by - ay;
-    const apx = (px - ax) * cosLat;
-    const apy = py - ay;
-
+    const abx = (bx - ax) * cosLat, aby = by - ay;
+    const apx = (px - ax) * cosLat, apy = py - ay;
     const abLenSq = abx * abx + aby * aby;
     let t = abLenSq > 0 ? (apx * abx + apy * aby) / abLenSq : 0;
     t = Math.max(0, Math.min(1, t));
-
-    const sx = ax + t * (bx - ax);
-    const sy = ay + t * (by - ay);
-
-    const dx = (px - sx) * cosLat;
-    const dy = py - sy;
+    const sx = ax + t * (bx - ax), sy = ay + t * (by - ay);
+    const dx = (px - sx) * cosLat, dy = py - sy;
     const distSq = dx * dx + dy * dy;
-
-    if (distSq < bestDistSq) {
-      bestDistSq = distSq;
-      bestPoint = [sx, sy];
-    }
+    if (distSq < bestDistSq) { bestDistSq = distSq; bestPoint = [sx, sy]; }
   }
   return bestPoint;
 }
@@ -842,10 +532,7 @@ function reSnapAllCamAlerts() {
   if (!routeGeoJSON) return;
   camAlerts.forEach(item => {
     const snapped = snapLngLatToRoute(item.lngLat);
-    if (snapped) {
-      item.lngLat = snapped;
-      item.marker.setLngLat(snapped);
-    }
+    if (snapped) { item.lngLat = snapped; item.marker.setLngLat(snapped); }
   });
 }
 
@@ -856,16 +543,12 @@ map.on('load', () => {
   map.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   const routeVis = document.getElementById('chk-route').checked ? 'visible' : 'none';
   map.addLayer({
-    id: 'route-line',
-    type: 'line',
-    source: 'route',
+    id: 'route-line', type: 'line', source: 'route',
     layout: { visibility: routeVis, 'line-join': 'round', 'line-cap': 'round' },
     paint: { 'line-color': '#1f2937', 'line-width': 6.5 }
   });
   map.addLayer({
-    id: 'route-dash',
-    type: 'line',
-    source: 'route',
+    id: 'route-dash', type: 'line', source: 'route',
     layout: { visibility: routeVis, 'line-join': 'round', 'line-cap': 'butt' },
     paint: { 'line-color': '#ffffff', 'line-width': 2.5, 'line-dasharray': [2.2, 2.2] }
   });
@@ -877,10 +560,7 @@ map.on('load', () => {
 });
 
 function closeActivePopup() {
-  if (activePopup) {
-    activePopup.remove();
-    activePopup = null;
-  }
+  if (activePopup) { activePopup.remove(); activePopup = null; }
 }
 
 function removeFromHistory(ref) {
@@ -900,12 +580,8 @@ function attachDeletePopup(el, marker, onDelete) {
 
     const btn = document.createElement('button');
     btn.className = 'btn-del-wp';
-    btn.innerText = i18n[currentLang].delPointBtn;
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      closeActivePopup();
-      onDelete();
-    };
+    btn.innerText = "🗑️ Supprimer";
+    btn.onclick = (e) => { e.stopPropagation(); closeActivePopup(); onDelete(); };
 
     activePopup = new maplibregl.Popup({ closeButton: false, offset: 16 })
       .setLngLat(marker.getLngLat())
@@ -914,10 +590,7 @@ function attachDeletePopup(el, marker, onDelete) {
   });
 
   el.addEventListener('contextmenu', (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    closeActivePopup();
-    onDelete();
+    ev.preventDefault(); ev.stopPropagation(); closeActivePopup(); onDelete();
   });
 }
 
@@ -931,11 +604,7 @@ function deleteCamAlert(item) {
 
 function addCamAlert(lngLat, label) {
   const snapped = snapLngLatToRoute(lngLat);
-  if (!snapped) {
-    alert(i18n[currentLang].alertNoRouteForCam);
-    return;
-  }
-
+  if (!snapped) return alert("Trace d'abord un parcours (au moins 2 points) avant de placer une alerte caméra sur le tracé.");
   if (camAlerts.some(c => distMeters(c.lngLat, snapped) < 15)) return;
 
   const isCamOn = label === 'CAM ON';
@@ -944,10 +613,7 @@ function addCamAlert(lngLat, label) {
   el.innerText = label;
   el.title = label;
 
-  const m = new maplibregl.Marker({ element: el, draggable: true })
-    .setLngLat(snapped)
-    .addTo(map);
-
+  const m = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(snapped).addTo(map);
   const item = { lngLat: [...snapped], label, marker: m };
   camAlerts.push(item);
   actionHistory.push({ type: 'cam', ref: item });
@@ -955,12 +621,8 @@ function addCamAlert(lngLat, label) {
   m.on('dragend', () => {
     const pos = m.getLngLat();
     const reSnapped = snapLngLatToRoute([pos.lng, pos.lat]);
-    if (reSnapped) {
-      item.lngLat = reSnapped;
-      m.setLngLat(reSnapped);
-    } else {
-      item.lngLat = [pos.lng, pos.lat];
-    }
+    if (reSnapped) { item.lngLat = reSnapped; m.setLngLat(reSnapped); }
+    else { item.lngLat = [pos.lng, pos.lat]; }
   });
 
   attachDeletePopup(el, m, () => deleteCamAlert(item));
@@ -975,8 +637,7 @@ function refreshMarkersAppearance() {
     el.innerText = String(i + 1);
     el.title = `#${i + 1}`;
     el.classList.toggle('compact', isCompact);
-    const bg = i === 0 ? '#16a34a' : (i === markers.length - 1 && markers.length > 1 ? '#dc2626' : '#f97316');
-    el.style.backgroundColor = bg;
+    el.style.backgroundColor = i === 0 ? '#16a34a' : (i === markers.length - 1 && markers.length > 1 ? '#dc2626' : '#f97316');
   });
 }
 
@@ -996,10 +657,7 @@ function createMarker(lngLat, insertIdx = null) {
   const el = document.createElement('div');
   el.className = 'wp-marker' + (map.getZoom() < 13 ? ' compact' : '');
 
-  const m = new maplibregl.Marker({ element: el, draggable: true })
-    .setLngLat(lngLat)
-    .addTo(map);
-
+  const m = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(lngLat).addTo(map);
   m.on('dragend', () => {
     const pos = m.getLngLat();
     const currentIdx = markers.indexOf(m);
@@ -1012,13 +670,8 @@ function createMarker(lngLat, insertIdx = null) {
 
   attachDeletePopup(el, m, () => deleteMarker(m));
 
-  if (insertIdx === null) {
-    waypoints.push(lngLat);
-    markers.push(m);
-  } else {
-    waypoints.splice(insertIdx, 0, lngLat);
-    markers.splice(insertIdx, 0, m);
-  }
+  if (insertIdx === null) { waypoints.push(lngLat); markers.push(m); }
+  else { waypoints.splice(insertIdx, 0, lngLat); markers.splice(insertIdx, 0, m); }
   actionHistory.push({ type: 'waypoint', ref: m });
   refreshMarkersAppearance();
 }
@@ -1031,25 +684,18 @@ function addWaypoint(lngLat) {
 
 function insertWaypointOnRoute(clickLngLat) {
   if (waypoints.length < 2 || !routeGeoJSON) return addWaypoint(clickLngLat);
-
   const coords = routeGeoJSON.features[0].geometry.coordinates;
-  let bestCoordIdx = 0;
-  let bestDist = Infinity;
+  let bestCoordIdx = 0, bestDist = Infinity;
   for (let i = 0; i < coords.length; i++) {
-    const dx = coords[i][0] - clickLngLat[0];
-    const dy = coords[i][1] - clickLngLat[1];
+    const dx = coords[i][0] - clickLngLat[0], dy = coords[i][1] - clickLngLat[1];
     const d = dx * dx + dy * dy;
-    if (d < bestDist) {
-      bestDist = d;
-      bestCoordIdx = i;
-    }
+    if (d < bestDist) { bestDist = d; bestCoordIdx = i; }
   }
 
   const wpCoordIndices = waypoints.map(wp => {
     let idx = 0, minD = Infinity;
     for (let i = 0; i < coords.length; i++) {
-      const dx = coords[i][0] - wp[0];
-      const dy = coords[i][1] - wp[1];
+      const dx = coords[i][0] - wp[0], dy = coords[i][1] - wp[1];
       const d = dx * dx + dy * dy;
       if (d < minD) { minD = d; idx = i; }
     }
@@ -1059,8 +705,7 @@ function insertWaypointOnRoute(clickLngLat) {
   let insertAfter = 0;
   for (let i = 0; i < wpCoordIndices.length - 1; i++) {
     if (bestCoordIdx >= wpCoordIndices[i] && bestCoordIdx <= wpCoordIndices[i + 1]) {
-      insertAfter = i;
-      break;
+      insertAfter = i; break;
     }
   }
 
@@ -1076,23 +721,15 @@ map.on('click', (e) => {
   lastClickTimestamp = now;
 
   const lngLat = [e.lngLat.lng, e.lngLat.lat];
-
-  if (clickMode === 'cam-on') {
-    addCamAlert(lngLat, 'CAM ON');
-  } else if (clickMode === 'cam-off') {
-    addCamAlert(lngLat, 'CAM OFF');
-  } else {
-    const hitRoute = map.getLayer('route-line') &&
-      map.queryRenderedFeatures(e.point, { layers: ['route-line'] }).length > 0;
-    if (hitRoute) {
-      insertWaypointOnRoute(lngLat);
-    } else {
-      addWaypoint(lngLat);
-    }
+  if (clickMode === 'cam-on') addCamAlert(lngLat, 'CAM ON');
+  else if (clickMode === 'cam-off') addCamAlert(lngLat, 'CAM OFF');
+  else {
+    const hitRoute = map.getLayer('route-line') && map.queryRenderedFeatures(e.point, { layers: ['route-line'] }).length > 0;
+    if (hitRoute) insertWaypointOnRoute(lngLat);
+    else addWaypoint(lngLat);
   }
 });
 
-// --- CONVERSION DES CODES DE VIRAGE BROUTER EN FRANÇAIS ---
 function translateBrouterTurn(code) {
   const c = String(code || '').toUpperCase();
   const mapCodes = {
@@ -1117,7 +754,6 @@ function extractTurnHintsFromBrouter(geojson) {
   const props = geojson.features[0].properties || {};
   const messages = props.messages || [];
 
-  // Format table BRouter : [lon, lat, elev, dist, cost, ..., voicehint, ...]
   if (Array.isArray(messages) && messages.length > 1) {
     const header = messages[0];
     const lonIdx = header.indexOf('Longitude');
@@ -1131,13 +767,10 @@ function extractTurnHintsFromBrouter(geojson) {
       const rawLat = latIdx !== -1 ? parseFloat(row[latIdx]) / 1e6 : null;
       const cmd = cmdIdx !== -1 ? row[cmdIdx] : '';
       const text = translateBrouterTurn(cmd);
-      if (rawLon && rawLat && text && cmd !== 'C') {
-        hints.push({ lngLat: [rawLon, rawLat], text });
-      }
+      if (rawLon && rawLat && text && cmd !== 'C') hints.push({ lngLat: [rawLon, rawLat], text });
     }
   }
 
-  // Secours géométrique si BRouter n'a pas renvoyé de table messages
   if (hints.length === 0) {
     const coords = geojson.features[0].geometry.coordinates;
     let accumDist = 0;
@@ -1162,14 +795,11 @@ function extractTurnHintsFromBrouter(geojson) {
 }
 
 async function updateRoute() {
-  const t = i18n[currentLang];
   if (waypoints.length < 2) {
     lastStats = null;
     routeGeoJSON = null;
     cachedTurnHints = [];
-    if (map.getSource('route')) {
-      map.getSource('route').setData({ type: 'FeatureCollection', features: [] });
-    }
+    if (map.getSource('route')) map.getSource('route').setData({ type: 'FeatureCollection', features: [] });
     refreshStatsDisplay();
     return;
   }
@@ -1179,7 +809,7 @@ async function updateRoute() {
   const brouterProfile = selectedProfile === 'road-strict' ? 'fastbike-lowtraffic' : selectedProfile;
   const url = `https://brouter.de/brouter?lonlats=${lonlats}&profile=${brouterProfile}&alternativeidx=0&format=geojson`;
 
-  document.getElementById('stats').innerText = t.calculating;
+  document.getElementById('stats').innerText = "Calcul du tracé BRouter...";
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error('BRouter error');
@@ -1188,23 +818,22 @@ async function updateRoute() {
     cachedTurnHints = extractTurnHintsFromBrouter(routeGeoJSON);
     reSnapAllCamAlerts();
     const props = routeGeoJSON.features[0].properties;
-    const distKm = (props['track-length'] / 1000).toFixed(2);
-    const ascentM = Math.round(props['filtered ascend'] || 0);
-    lastStats = { km: distKm, dplus: ascentM, pts: waypoints.length };
+    lastStats = {
+      km: (props['track-length'] / 1000).toFixed(2),
+      dplus: Math.round(props['filtered ascend'] || 0),
+      pts: waypoints.length
+    };
     refreshStatsDisplay();
   } catch (err) {
     lastStats = null;
-    document.getElementById('stats').innerText = t.errRoute;
+    document.getElementById('stats').innerText = "Aucune route trouvée (point hors route ?).";
   }
 }
 
-document.getElementById('profile').onchange = () => {
-  setRouteVisibility(true);
-  updateRoute();
-};
+document.getElementById('profile').onchange = () => { setRouteVisibility(true); updateRoute(); };
 
 document.getElementById('btn-loop').onclick = () => {
-  if (waypoints.length < 2) return alert(i18n[currentLang].alertLoop);
+  if (waypoints.length < 2) return alert("Place au moins 2 points avant de fermer la boucle.");
   addWaypoint([...waypoints[0]]);
 };
 
@@ -1212,11 +841,8 @@ document.getElementById('btn-undo').onclick = () => {
   if (actionHistory.length === 0) return;
   closeActivePopup();
   const lastAction = actionHistory.pop();
-  if (lastAction.type === 'cam') {
-    deleteCamAlert(lastAction.ref);
-  } else if (lastAction.type === 'waypoint') {
-    deleteMarker(lastAction.ref);
-  }
+  if (lastAction.type === 'cam') deleteCamAlert(lastAction.ref);
+  else if (lastAction.type === 'waypoint') deleteMarker(lastAction.ref);
 };
 
 document.getElementById('btn-clear').onclick = () => {
@@ -1240,31 +866,25 @@ function escapeXml(str) {
 }
 
 function sanitizeFilename(str) {
-  return str
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9_-]+/g, '_')
-    .replace(/^_+|_+$/g, '');
+  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
 }
 
 document.getElementById('btn-export').onclick = () => {
-  const t = i18n[currentLang];
-  if (!routeGeoJSON) return alert(t.alertNoRoute);
+  if (!routeGeoJSON) return alert("Trace d'abord un parcours sur la carte.");
 
   const searchVal = document.getElementById('search-input').value.trim();
-  const suggested = lastRouteName || (searchVal ? `Capture_${searchVal}` : t.defaultRouteName);
-  const userInput = prompt(t.promptRouteName, suggested);
+  const suggested = lastRouteName || (searchVal ? `Capture_${searchVal}` : 'MapCapture_Route');
+  const userInput = prompt("Nom du parcours (fichier GPX & Garmin) :", suggested);
   if (userInput === null) return;
 
-  const cleanName = userInput.trim() || t.defaultRouteName;
+  const cleanName = userInput.trim() || 'MapCapture_Route';
   lastRouteName = cleanName;
-  const safeFile = sanitizeFilename(cleanName) || t.defaultRouteName;
+  const safeFile = sanitizeFilename(cleanName) || 'MapCapture_Route';
 
-  // Waypoints CAM ON / CAM OFF (lus par Garmin Edge + MapCapture Voice)
   const wptsXml = camAlerts.map(c =>
     `  <wpt lat="${c.lngLat[1].toFixed(6)}" lon="${c.lngLat[0].toFixed(6)}">\n    <name>${c.label}</name>\n    <cmt>${c.label}</cmt>\n    <desc>${c.label}</desc>\n    <sym>${c.label === 'CAM ON' ? 'Flag, Green' : 'Flag, Red'}</sym>\n    <type>Danger</type>\n  </wpt>`
   ).join('\n');
 
-  // Consignes vocales de virage dans <rte> (ignorées par le tracé Garmin, lues par le GSM)
   const turns = cachedTurnHints.length > 0 ? cachedTurnHints : extractTurnHintsFromBrouter(routeGeoJSON);
   const rteptsXml = turns.map(h =>
     `    <rtept lat="${h.lngLat[1].toFixed(6)}" lon="${h.lngLat[0].toFixed(6)}"><name>${escapeXml(h.text)}</name></rtept>`
@@ -1283,16 +903,11 @@ document.getElementById('btn-export').onclick = () => {
 };
 
 // =====================================================================
-// MODULE GITHUB & GUIDAGE VOCAL (MODE POCHE TRAIL)
+// MODULE GITHUB & GUIDAGE VOCAL (MODE POCHE TRAIL + LECTEUR MÉDIA)
 // =====================================================================
 
 async function loadGithubGpxList() {
   const sel = document.getElementById('gh-gpx-select');
-  const t = i18n[currentLang];
-  if (!GITHUB_USER || GITHUB_USER === 'TON_PSEUDO_GITHUB') {
-    sel.innerHTML = `<option value="">${t.ghNotConfigured}</option>`;
-    return;
-  }
   sel.innerHTML = `<option value="">Chargement GitHub...</option>`;
   try {
     const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${GITHUB_FOLDER}`;
@@ -1300,7 +915,7 @@ async function loadGithubGpxList() {
     if (!res.ok) throw new Error('GitHub API error');
     const files = await res.json();
     const gpxFiles = files.filter(f => f.name && f.name.toLowerCase().endsWith('.gpx'));
-    sel.innerHTML = `<option value="">${t.ghPlaceholder} (${gpxFiles.length})</option>`;
+    sel.innerHTML = `<option value="">-- Parcours sur GitHub -- (${gpxFiles.length})</option>`;
     gpxFiles.forEach(f => {
       const opt = document.createElement('option');
       opt.value = f.download_url;
@@ -1318,7 +933,6 @@ function loadGpxStringOntoMap(gpxText, routeTitle = 'Parcours') {
   const parser = new DOMParser();
   const xml = parser.parseFromString(gpxText, 'application/xml');
 
-  // Nettoyer l'existant
   waypoints = [];
   markers.forEach(m => m.remove());
   markers = [];
@@ -1327,20 +941,15 @@ function loadGpxStringOntoMap(gpxText, routeTitle = 'Parcours') {
   actionHistory = [];
   cachedTurnHints = [];
 
-  // Lire la trace <trkpt>
   const trkpts = Array.from(xml.querySelectorAll('trkpt')).map(pt => [
     parseFloat(pt.getAttribute('lon')),
     parseFloat(pt.getAttribute('lat')),
     parseFloat(pt.querySelector('ele')?.textContent || '0')
   ]);
 
-  if (trkpts.length < 2) {
-    alert('Fichier GPX invalide ou sans trace.');
-    return;
-  }
+  if (trkpts.length < 2) return alert('Fichier GPX invalide ou sans trace.');
 
-  let totalDist = 0;
-  let totalAsc = 0;
+  let totalDist = 0, totalAsc = 0;
   for (let i = 1; i < trkpts.length; i++) {
     totalDist += distMeters(trkpts[i - 1], trkpts[i]);
     const diffEle = trkpts[i][2] - trkpts[i - 1][2];
@@ -1358,17 +967,13 @@ function loadGpxStringOntoMap(gpxText, routeTitle = 'Parcours') {
   if (map.getSource('route')) map.getSource('route').setData(routeGeoJSON);
   setRouteVisibility(true);
 
-  // Lire les waypoints <wpt> (CAM ON / CAM OFF)
   xml.querySelectorAll('wpt').forEach(w => {
     const lat = parseFloat(w.getAttribute('lat'));
     const lon = parseFloat(w.getAttribute('lon'));
     const name = (w.querySelector('name')?.textContent || '').trim().toUpperCase();
-    if (name === 'CAM ON' || name === 'CAM OFF') {
-      addCamAlert([lon, lat], name);
-    }
+    if (name === 'CAM ON' || name === 'CAM OFF') addCamAlert([lon, lat], name);
   });
 
-  // Lire les consignes vocales <rtept> ou calculer depuis la géométrie
   const rtepts = Array.from(xml.querySelectorAll('rtept'));
   if (rtepts.length > 0) {
     cachedTurnHints = rtepts.map(r => ({
@@ -1383,7 +988,6 @@ function loadGpxStringOntoMap(gpxText, routeTitle = 'Parcours') {
   lastStats = { km: (totalDist / 1000).toFixed(2), dplus: Math.round(totalAsc), pts: trkpts.length };
   refreshStatsDisplay();
 
-  // Centrer la carte sur le parcours chargé
   const bounds = trkpts.reduce((b, c) => b.extend([c[0], c[1]]), new maplibregl.LngLatBounds([trkpts[0][0], trkpts[0][1]], [trkpts[0][0], trkpts[0][1]]));
   map.fitBounds(bounds, { padding: 40 });
 }
@@ -1401,9 +1005,7 @@ document.getElementById('gh-gpx-select').onchange = async (e) => {
   }
 };
 
-document.getElementById('btn-import-gpx').onclick = () => {
-  document.getElementById('gpx-file-input').click();
-};
+document.getElementById('btn-import-gpx').onclick = () => document.getElementById('gpx-file-input').click();
 
 document.getElementById('gpx-file-input').onchange = (e) => {
   const file = e.target.files[0];
@@ -1412,6 +1014,62 @@ document.getElementById('gpx-file-input').onchange = (e) => {
   reader.onload = (ev) => loadGpxStringOntoMap(ev.target.result, file.name.replace(/\.gpx$/i, ''));
   reader.readAsText(file);
 };
+
+// --- MAINTIEN AUDIO EN ARRIÈRE-PLAN (STYLE WEBRADIO / MEDIASESSION) ---
+let keepAliveAudio = null;
+
+function createSilentWavUrl() {
+  const sampleRate = 8000;
+  const numSamples = sampleRate * 2;
+  const buffer = new ArrayBuffer(44 + numSamples);
+  const view = new DataView(buffer);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples, true);
+
+  for (let i = 0; i < numSamples; i++) view.setUint8(44 + i, i % 2 === 0 ? 128 : 129);
+  return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+}
+
+function startBackgroundMediaSession(routeTitle) {
+  try {
+    if (!keepAliveAudio) {
+      keepAliveAudio = new Audio(createSilentWavUrl());
+      keepAliveAudio.loop = true;
+      keepAliveAudio.volume = 0.02;
+    }
+    keepAliveAudio.play().catch(() => {});
+
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: routeTitle || 'Guidage Vocal Actif',
+        artist: 'MapCapture Voice',
+        album: 'Poche Trail'
+      });
+      navigator.mediaSession.setActionHandler('pause', () => stopPocketNavigation());
+      navigator.mediaSession.setActionHandler('stop', () => stopPocketNavigation());
+    }
+  } catch (e) {}
+}
+
+function stopBackgroundMediaSession() {
+  try {
+    if (keepAliveAudio) { keepAliveAudio.pause(); keepAliveAudio.currentTime = 0; }
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+  } catch (e) {}
+}
 
 // --- SYNTHÈSE VOCALE + PRÉ-ALERTE BIP ---
 let audioCtx = null;
@@ -1464,21 +1122,14 @@ function buildNavigationEvents() {
   const turns = cachedTurnHints.length > 0 ? cachedTurnHints : extractTurnHintsFromBrouter(routeGeoJSON);
   turns.forEach((h, idx) => {
     navEvents.push({
-      id: `turn_${idx}`,
-      type: 'turn',
-      lngLat: h.lngLat,
-      text: h.text,
-      warn100Done: false,
-      warn20Done: false
+      id: `turn_${idx}`, type: 'turn', lngLat: h.lngLat, text: h.text,
+      warn100Done: false, warn20Done: false
     });
   });
 
   camAlerts.forEach((c, idx) => {
     navEvents.push({
-      id: `cam_${idx}`,
-      type: 'cam',
-      label: c.label,
-      lngLat: c.lngLat,
+      id: `cam_${idx}`, type: 'cam', label: c.label, lngLat: c.lngLat,
       text: c.label === 'CAM ON' ? 'Attention, allumez la caméra' : 'Coupez la caméra',
       warnDone: false
     });
@@ -1487,24 +1138,17 @@ function buildNavigationEvents() {
 
 async function requestScreenWakeLock() {
   try {
-    if ('wakeLock' in navigator) {
-      wakeLockObj = await navigator.wakeLock.request('screen');
-    }
+    if ('wakeLock' in navigator) wakeLockObj = await navigator.wakeLock.request('screen');
   } catch (e) {}
 }
 
 function startPocketNavigation() {
-  if (!routeGeoJSON) {
-    alert(i18n[currentLang].noRouteToGuide);
-    return;
-  }
-  if (!navigator.geolocation) {
-    alert(i18n[currentLang].errGeo);
-    return;
-  }
+  if (!routeGeoJSON) return alert("Trace un parcours sur la carte ou sélectionne un fichier GPX avant de démarrer le guidage vocal.");
+  if (!navigator.geolocation) return alert("Géolocalisation indisponible ou refusée.");
 
   buildNavigationEvents();
   requestScreenWakeLock();
+  startBackgroundMediaSession(lastRouteName);
 
   const overlay = document.getElementById('pocket-overlay');
   overlay.classList.add('active');
@@ -1545,10 +1189,7 @@ function startPocketNavigation() {
             document.getElementById('pocket-sub').innerText = 'MAINTENANT';
             speakGuidance(msg, 2, 1040);
           }
-          if (!ev.warn20Done && d < nearestDist) {
-            nearestDist = d;
-            nearestEvent = ev;
-          }
+          if (!ev.warn20Done && d < nearestDist) { nearestDist = d; nearestEvent = ev; }
         } else if (ev.type === 'cam') {
           if (!ev.warnDone && d <= 40) {
             ev.warnDone = true;
@@ -1567,35 +1208,26 @@ function startPocketNavigation() {
         document.getElementById('pocket-sub').innerText = `À ${Math.round(nearestDist)} m`;
       }
     },
-    (err) => {
-      document.getElementById('pocket-status').innerText = '⚠️ SIGNAL GPS PERDU';
-    },
+    () => { document.getElementById('pocket-status').innerText = '⚠️ SIGNAL GPS PERDU'; },
     { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
   );
 }
 
 function stopPocketNavigation() {
-  if (geoWatchId !== null) {
-    navigator.geolocation.clearWatch(geoWatchId);
-    geoWatchId = null;
-  }
-  if (wakeLockObj) {
-    wakeLockObj.release().catch(() => {});
-    wakeLockObj = null;
-  }
+  stopBackgroundMediaSession();
+  if (geoWatchId !== null) { navigator.geolocation.clearWatch(geoWatchId); geoWatchId = null; }
+  if (wakeLockObj) { wakeLockObj.release().catch(() => {}); wakeLockObj = null; }
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   document.getElementById('pocket-overlay').classList.remove('active');
 }
 
 document.getElementById('btn-start-voice').onclick = startPocketNavigation;
 
-// Tap sur l'écran noir = répéter la dernière consigne
 document.getElementById('pocket-overlay').addEventListener('click', (e) => {
   if (e.target.closest('#btn-unlock-pocket')) return;
   speakGuidance(lastSpokenMessage, 1, 880);
 });
 
-// Appui long 2 secondes pour déverrouiller et quitter le mode poche
 const btnUnlock = document.getElementById('btn-unlock-pocket');
 const progressBar = document.getElementById('unlock-progress');
 let unlockTimer = null;
@@ -1605,10 +1237,9 @@ function startUnlockHold(e) {
   e.stopPropagation();
   unlockStart = Date.now();
   unlockTimer = setInterval(() => {
-    const elapsed = Date.now() - unlockStart;
-    const pct = Math.min(100, (elapsed / 2000) * 100);
+    const pct = Math.min(100, ((Date.now() - unlockStart) / 2000) * 100);
     progressBar.style.width = pct + '%';
-    if (elapsed >= 2000) {
+    if (Date.now() - unlockStart >= 2000) {
       clearInterval(unlockTimer);
       progressBar.style.width = '0%';
       stopPocketNavigation();
@@ -1627,8 +1258,6 @@ btnUnlock.addEventListener('touchstart', startUnlockHold, { passive: true });
 btnUnlock.addEventListener('mouseup', cancelUnlockHold);
 btnUnlock.addEventListener('mouseleave', cancelUnlockHold);
 btnUnlock.addEventListener('touchend', cancelUnlockHold);
-
-applyLanguage(currentLang);
 </script>
 </body>
 </html>
