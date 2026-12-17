@@ -1195,14 +1195,14 @@ function startPocketNavigation() {
         const d = distMeters(userPos, ev.lngLat);
 
         if (ev.type === 'turn') {
-          if (!ev.warn100Done && d <= 105 && d > 35) {
+          if (!ev.warn100Done && d <= 115 && d > 35) {
             ev.warn100Done = true;
             const msg = `Dans 100 mètres, ${ev.text.toLowerCase()}`;
             lastSpokenMessage = msg;
             document.getElementById('pocket-instruction').innerText = ev.text;
             document.getElementById('pocket-sub').innerText = `Dans ~${Math.round(d)} m`;
             speakGuidance(msg, 2);
-          } else if (!ev.warn20Done && d <= 28) {
+          } else if (!ev.warn20Done && d <= 35) {
             ev.warn20Done = true;
             ev.warn100Done = true;
             const msg = `Maintenant, ${ev.text.toLowerCase()}`;
@@ -1225,7 +1225,7 @@ function startPocketNavigation() {
         }
       });
 
-      if (nearestEvent && nearestDist > 105) {
+      if (nearestEvent && nearestDist > 115) {
         document.getElementById('pocket-instruction').innerText = nearestEvent.text;
         document.getElementById('pocket-sub').innerText = `À ${Math.round(nearestDist)} m`;
       }
