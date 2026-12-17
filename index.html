@@ -757,8 +757,8 @@ function translateBrouterTurn(code) {
     'TSHR': 'Tournez franchement à droite',
     'TU': 'Faites demi-tour',
     'TRU': 'Faites demi-tour',
-    'RNDB': 'Au rond-point, prenez la sortie indiquée',
-    'RNLB': 'Au rond-point, prenez la sortie indiquée'
+    'RNDB': 'Rond-point, regarde ton GPS',
+    'RNLB': 'Rond-point, regarde ton GPS'
   };
   return mapCodes[c] || null;
 }
@@ -774,13 +774,9 @@ function mergeConsecutiveTurns(rawHints) {
     const next = rawHints[i + 1];
 
     if (next && distMeters(curr.lngLat, next.lngLat) <= 45) {
-      // Détection d'un rond-point (entrée à droite + sortie à droite avec courbure continue à gauche)
-      if (curr.inBearing !== undefined && next.outBearing !== undefined && curr.isRoundaboutLike) {
-        const netAngle = normalizeAngle(next.outBearing - curr.inBearing);
-        let rbText = 'Au rond-point, continuez tout droit';
-        if (netAngle < -35) rbText = 'Au rond-point, tournez à gauche';
-        else if (netAngle > 35) rbText = 'Au rond-point, tournez à droite';
-        merged.push({ lngLat: curr.lngLat, text: rbText });
+    // Détection d'un rond-point : consigne simple et directe
+      if (curr.isRoundaboutLike) {
+        merged.push({ lngLat: curr.lngLat, text: 'Rond-point, regarde ton GPS' });
         i += 2;
         continue;
       }
