@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MapCapture Voice</title>
+<title>VoicePlanner</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
@@ -173,11 +173,151 @@
     position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
     background: rgba(220, 38, 38, 0.55); pointer-events: none;
   }
+/* --- THÈME SOMBRE REPOSANT (STYLE METEO-PLANNER) --- */
+  #panel {
+    background: rgba(15, 23, 42, 0.90) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #e2e8f0 !important;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45) !important;
+  }
+  #panel h3, #panel .voice-title { color: #f8fafc !important; }
+  #panel label.lbl, #panel .inline-filter-row label { color: #cbd5e1 !important; }
+  #panel .hint-footer { color: #94a3b8 !important; }
+  #panel .stats-box {
+    background: rgba(30, 41, 59, 0.85) !important;
+    border-color: rgba(148, 163, 184, 0.25) !important;
+    color: #f1f5f9 !important;
+  }
+  #panel select, #panel input[type="text"] {
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    border: 1px solid #475569 !important;
+  }
+  #panel button.secondary, #panel #btn-toggle-panel, #panel .search-row button {
+    background: #1e293b !important;
+    color: #e2e8f0 !important;
+    border: 1px solid #475569 !important;
+  }
+  #panel button.secondary:hover, #panel #btn-toggle-panel:hover {
+    background: #334155 !important;
+  }
+  #panel .mode-btn {
+    background: #1e293b !important;
+    color: #cbd5e1 !important;
+    border-color: #475569 !important;
+  }
+  #panel .mode-btn.active-route { background: #3b82f6 !important; color: #fff !important; border-color: #3b82f6 !important; }
+  #panel .mode-btn.active-cam-on { background: #16a34a !important; color: #fff !important; border-color: #16a34a !important; }
+  #panel .mode-btn.active-cam-off { background: #dc2626 !important; color: #fff !important; border-color: #dc2626 !important; }
+  #panel .voice-section { border-top-color: rgba(148, 163, 184, 0.25) !important; }
+
+  /* --- CALQUE CANVAS VENT (TRANSPARENT, NE BLOQUE PAS LES CLICS) --- */
+  #wind-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* --- BARRE MÉTÉO FLOTTANTE (EN HAUT À DROITE) --- */
+  #meteo-bar {
+    position: absolute;
+    top: 12px;
+    right: 54px; /* Laisse la place aux boutons + / - de MapLibre */
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.90);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    color: #f8fafc;
+    font-size: 12.5px;
+  }
+  .meteo-btn {
+    width: auto !important;
+    margin: 0 !important;
+    padding: 5px 11px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(148, 163, 184, 0.3) !important;
+    background: #1e293b !important;
+    color: #cbd5e1 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .meteo-btn.active-wind {
+    background: #4f46e5 !important;
+    border-color: #6366f1 !important;
+    color: #fff !important;
+  }
+  .meteo-btn.active-rain {
+    background: #2563eb !important;
+    border-color: #3b82f6 !important;
+    color: #fff !important;
+  }
+  #btn-rain-play {
+    width: auto !important;
+    margin: 0 !important;
+    padding: 4px 8px !important;
+    border-radius: 999px !important;
+    background: #334155 !important;
+    color: #f8fafc !important;
+    border: none !important;
+    font-size: 11px !important;
+  }
+  #rain-time {
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 12px;
+    color: #38bdf8;
+    min-width: 40px;
+    text-align: center;
+  }
+  #wind-badge {
+    font-weight: 600;
+    color: #e2e8f0;
+    padding-left: 6px;
+    border-left: 1px solid rgba(148, 163, 184, 0.25);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 720px) {
+    #meteo-bar {
+      top: auto;
+      bottom: 14px;
+      right: 10px;
+      left: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      border-radius: 14px;
+    }
+    #wind-badge { border-left: none; padding-left: 0; }
+  }
 </style>
 </head>
 <body>
 
 <div id="map"></div>
+<canvas id="wind-canvas"></canvas>
+
+<div id="meteo-bar">
+  <button type="button" class="meteo-btn" id="btn-toggle-wind">💨 Vent</button>
+  <button type="button" class="meteo-btn" id="btn-toggle-rain">🌧️ Pluie</button>
+  <button type="button" id="btn-rain-play" title="Lecture / Pause radar" style="display:none;">⏸</button>
+  <span id="rain-time" style="display:none;">--:--</span>
+  <span id="wind-badge">Vent -- km/h</span>
+</div>
 
 <div id="panel">
   <div class="header-row">
@@ -1280,6 +1420,209 @@ btnUnlock.addEventListener('touchstart', startUnlockHold, { passive: true });
 btnUnlock.addEventListener('mouseup', cancelUnlockHold);
 btnUnlock.addEventListener('mouseleave', cancelUnlockHold);
 btnUnlock.addEventListener('touchend', cancelUnlockHold);
+// =====================================================================
+// MODULE MÉTÉO (VENT ANIMÉ OPEN-METEO + RADAR RAINVIEWER POUR MAPLIBRE)
+// =====================================================================
+(function () {
+  let windEnabled = false;
+  let rainEnabled = false;
+  let rainPlaying = true;
+  let windData = { speed: 0, dir: 0 }; // dir = provenance en degrés (0=N, 90=E, 180=S, 270=O)
+  let particles = [];
+  let windAnimId = null;
+
+  let rainFrames = [];
+  let rainHost = '';
+  let rainIdx = 0;
+  let rainTimer = null;
+
+  const canvas = document.getElementById('wind-canvas');
+  const ctx = canvas.getContext('2d');
+  const btnWind = document.getElementById('btn-toggle-wind');
+  const btnRain = document.getElementById('btn-toggle-rain');
+  const btnPlay = document.getElementById('btn-rain-play');
+  const rainTimeEl = document.getElementById('rain-time');
+  const windBadge = document.getElementById('wind-badge');
+
+  function degToCompass(deg) {
+    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+    return dirs[Math.round(deg / 45) % 8];
+  }
+
+  function resizeWindCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeWindCanvas);
+  resizeWindCanvas();
+
+  function initParticles() {
+    particles = [];
+    const count = Math.min(180, Math.floor((canvas.width * canvas.height) / 9000));
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        age: Math.floor(Math.random() * 60),
+        maxAge: 45 + Math.floor(Math.random() * 55)
+      });
+    }
+  }
+
+  async function fetchWind() {
+    const c = map.getCenter();
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(3)}&longitude=${c.lng.toFixed(3)}&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=kmh`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.current) {
+        windData.speed = Math.round(data.current.wind_speed_10m);
+        windData.dir = data.current.wind_direction_10m;
+        windBadge.innerText = `Vent ${windData.speed} km/h (${degToCompass(windData.dir)})`;
+      }
+    } catch (e) {
+      windBadge.innerText = 'Vent indispo';
+    }
+  }
+
+  function drawWindLoop() {
+    if (!windEnabled) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+
+    // Effet de traînée léger transparent
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = 'source-over';
+
+    // Direction VERS laquelle le vent souffle
+    const moveRad = ((windData.dir + 180) % 360) * Math.PI / 180;
+    const speedFactor = Math.max(1.2, windData.speed * 0.14);
+    const vx = Math.sin(moveRad) * speedFactor;
+    const vy = -Math.cos(moveRad) * speedFactor;
+
+    if (windData.speed < 15) ctx.strokeStyle = 'rgba(29, 78, 216, 0.80)';       // Bleu électrique
+    else if (windData.speed < 30) ctx.strokeStyle = 'rgba(124, 58, 237, 0.88)'; // Violet
+    else ctx.strokeStyle = 'rgba(220, 38, 38, 0.90)';                           // Rouge fort
+
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let p of particles) {
+      const nx = p.x + vx;
+      const ny = p.y + vy;
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(nx, ny);
+      p.x = nx;
+      p.y = ny;
+      p.age++;
+      if (p.age > p.maxAge || p.x < -10 || p.x > canvas.width + 10 || p.y < -10 || p.y > canvas.height + 10) {
+        p.x = Math.random() * canvas.width;
+        p.y = Math.random() * canvas.height;
+        p.age = 0;
+      }
+    }
+    ctx.stroke();
+    windAnimId = requestAnimationFrame(drawWindLoop);
+  }
+
+  btnWind.onclick = () => {
+    windEnabled = !windEnabled;
+    btnWind.classList.toggle('active-wind', windEnabled);
+    if (windEnabled) {
+      fetchWind();
+      initParticles();
+      drawWindLoop();
+    } else if (windAnimId) {
+      cancelAnimationFrame(windAnimId);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  };
+
+  // --- RADAR PLUIE RAINVIEWER (MAPLIBRE) ---
+  function formatTime(unixSec) {
+    const d = new Date(unixSec * 1000);
+    return d.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function showRainFrame(index) {
+    if (!rainFrames.length) return;
+    rainFrames.forEach((f, i) => {
+      const layerId = `rv-layer-${i}`;
+      if (map.getLayer(layerId)) {
+        map.setPaintProperty(layerId, 'raster-opacity', (rainEnabled && i === index) ? 0.58 : 0);
+      }
+    });
+    rainTimeEl.innerText = formatTime(rainFrames[index].time);
+  }
+
+  async function initRainLayers() {
+    const res = await fetch('https://api.rainviewer.com/public/weather-maps.json');
+    const data = await res.json();
+    rainHost = data.host;
+    rainFrames = [...(data.radar?.past || []), ...(data.radar?.nowcast || [])];
+
+    // Insertion sous la trace GPX si possible
+    const beforeId = map.getLayer('route-line') ? 'route-line' : undefined;
+
+    rainFrames.forEach((frame, i) => {
+      const srcId = `rv-src-${i}`;
+      const layerId = `rv-layer-${i}`;
+      if (map.getLayer(layerId)) map.removeLayer(layerId);
+      if (map.getSource(srcId)) map.removeSource(srcId);
+
+      map.addSource(srcId, {
+        type: 'raster',
+        tiles: [`${rainHost}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`],
+        tileSize: 256,
+        maxzoom: 7 // Évite "Zoom Level Not Supported"
+      });
+      map.addLayer({
+        id: layerId,
+        type: 'raster',
+        source: srcId,
+        paint: { 'raster-opacity': 0 }
+      }, beforeId);
+    });
+
+    rainIdx = rainFrames.length - 1;
+    showRainFrame(rainIdx);
+    startRainTimer();
+  }
+
+  function startRainTimer() {
+    if (rainTimer) clearInterval(rainTimer);
+    rainTimer = setInterval(() => {
+      if (!rainEnabled || !rainPlaying || !rainFrames.length) return;
+      rainIdx = (rainIdx + 1) % rainFrames.length;
+      showRainFrame(rainIdx);
+    }, 650);
+  }
+
+  btnRain.onclick = async () => {
+    rainEnabled = !rainEnabled;
+    btnRain.classList.toggle('active-rain', rainEnabled);
+    btnPlay.style.display = rainEnabled ? 'inline-block' : 'none';
+    rainTimeEl.style.display = rainEnabled ? 'inline-block' : 'none';
+
+    if (rainEnabled) {
+      if (!rainFrames.length) await initRainLayers();
+      else showRainFrame(rainIdx);
+    } else {
+      showRainFrame(rainIdx);
+    }
+  };
+
+  btnPlay.onclick = () => {
+    rainPlaying = !rainPlaying;
+    btnPlay.innerText = rainPlaying ? '⏸' : '▶️';
+  };
+
+  // Charge la vitesse/direction du vent dès l'ouverture
+  map.on('load', fetchWind);
+  map.on('moveend', () => { if (windEnabled) fetchWind(); });
+})();
 </script>
 </body>
 </html>
