@@ -504,7 +504,7 @@ maplibregl.addProtocol('cyanhiking', async (params) => {
       const isDarkText = (r < 60 && g < 60 && b < 60 && Math.abs(r - g) < 10 && Math.abs(r - b) < 10);
       const isWhiteBg = (r > 220 && g > 220 && b > 220 && Math.abs(r - g) < 10 && Math.abs(r - b) < 10);
       if (!isDarkText && !isWhiteBg) {
-        d[i] = 250; d[i + 1] = 204; d[i + 2] = 21;
+        d[i] = 180; d[i + 1] = 83; d[i + 2] = 9;
       }
     }
   }
