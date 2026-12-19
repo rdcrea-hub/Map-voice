@@ -977,13 +977,13 @@ function extractTurnHintsFromBrouter(geojson) {
       const cmd = cmdIdx !== -1 ? row[cmdIdx] : '';
       const text = translateBrouterTurn(cmd);
       const isRnd = isRoundaboutCommand(cmd);
-if (rawLon && rawLat && (isRnd || (text && cmd !== 'C'))) {
-  rawHints.push({
-    lngLat: [rawLon, rawLat],
-    text: isRnd ? 'Rond-point, regarde ton GPS' : text,
-    isRoundaboutLike: isRnd
-  });
-}
+      if (rawLon && rawLat && (isRnd || (text && cmd !== 'C'))) {
+        rawHints.push({
+          lngLat: [rawLon, rawLat],
+          text: isRnd ? 'Rond-point, regarde ton GPS' : text,
+          isRoundaboutLike: isRnd
+        });
+      }
     }
   }
 
@@ -1003,40 +1003,40 @@ if (rawLon && rawLat && (isRnd || (text && cmd !== 'C'))) {
       const outB = getBearing(clean[i], clean[i + 1]);
       const diff = normalizeAngle(outB - inB);
 
-              if (Math.abs(diff) >= 25 && Math.abs(diff) <= 165) {
-  // Vérifier si ce virage à droite est l'entrée d'un rond-point (suivi d'une courbe à gauche)
-  let isRb = false;
-  if (diff > 20 && diff < 85 && i + 2 < clean.length) {
-    const nextB = getBearing(clean[i + 1], clean[i + 2]);
-    const nextDiff = normalizeAngle(nextB - outB);
-    if (nextDiff < -20) isRb = true;
-  }
+      if (Math.abs(diff) >= 25 && Math.abs(diff) <= 165) {
+        // Vérifier si ce virage à droite est l'entrée d'un rond-point (suivi d'une courbe à gauche)
+        let isRb = false;
+        if (diff > 20 && diff < 85 && i + 2 < clean.length) {
+          const nextB = getBearing(clean[i + 1], clean[i + 2]);
+          const nextDiff = normalizeAngle(nextB - outB);
+          if (nextDiff < -20) isRb = true;
+        }
 
-  if (isRb) {
-    rawHints.push({
-      lngLat: [clean[i][0], clean[i][1]],
-      text: 'Rond-point, regarde ton GPS',
-      isRoundaboutLike: true
-    });
-  } else if (Math.abs(diff) >= 42) {
-    let dir = '';
-    if (diff > 115) dir = 'Tournez franchement à droite';
-    else if (diff > 42) dir = 'Tournez à droite';
-    else if (diff < -115) dir = 'Tournez franchement à gauche';
-    else dir = 'Tournez à gauche';
+        if (isRb) {
+          rawHints.push({
+            lngLat: [clean[i][0], clean[i][1]],
+            text: 'Rond-point, regarde ton GPS',
+            isRoundaboutLike: true
+          });
+        } else if (Math.abs(diff) >= 42) {
+          let dir = '';
+          if (diff > 115) dir = 'Tournez franchement à droite';
+          else if (diff > 42) dir = 'Tournez à droite';
+          else if (diff < -115) dir = 'Tournez franchement à gauche';
+          else dir = 'Tournez à gauche';
 
-    rawHints.push({
-      lngLat: [clean[i][0], clean[i][1]],
-      text: dir,
-      isRoundaboutLike: false
-    });
-  }
-}
+          rawHints.push({
+            lngLat: [clean[i][0], clean[i][1]],
+            text: dir,
+            isRoundaboutLike: false
+          });
+        }
+      }
+    }
   }
 
   return mergeConsecutiveTurns(rawHints);
 }
-
 async function updateRoute() {
   if (waypoints.length < 2) {
     lastStats = null;
