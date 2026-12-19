@@ -903,38 +903,57 @@ function translateBrouterTurn(code) {
   return mapCodes[c] || null;
 }
 
-// Regroupe les consignes espacées de moins de 38 m (ex: droite puis gauche à 20 m, ou rond-point)
+function isRoundaboutCommand(code) {
+  const c = String(code || '').toUpperCase();
+  return c.startsWith('RN') || c.includes('RND') || c.includes('ROUND');
+}
+
+// Regroupe les consignes espacées de moins de 50 m et force une alerte unique sur les ronds-points
 function mergeConsecutiveTurns(rawHints) {
   if (rawHints.length <= 1) return rawHints;
   const merged = [];
   let i = 0;
 
   while (i < rawHints.length) {
-    const curr = rawHints[i];
-    const next = rawHints[i + 1];
+    // 1. On regroupe tous les points successifs espacés de moins de 50 m (un "cluster")
+    const group = [rawHints[i]];
+    let j = i + 1;
+    while (j < rawHints.length && distMeters(rawHints[j - 1].lngLat, rawHints[j].lngLat) <= 50) {
+      group.push(rawHints[j]);
+      j++;
+    }
 
-    if (next && distMeters(curr.lngLat, next.lngLat) <= 45) {
-    // Détection d'un rond-point : consigne simple et directe
-      if (curr.isRoundaboutLike) {
-        merged.push({ lngLat: curr.lngLat, text: 'Rond-point, regarde ton GPS' });
-        i += 2;
-        continue;
-      }
+    // 2. Si le groupe contient un code rond-point OU 3+ virages à gauche/droite rapprochés (demi-tour)
+    const hasRoundaboutCode = group.some(h => h.isRoundaboutLike || String(h.text || '').toLowerCase().includes('rond-point'));
+    const leftCount = group.filter(h => String(h.text || '').toLowerCase().includes('gauche')).length;
+    const isUturnCluster = group.length >= 3 || leftCount >= 2;
 
-      // Enchaînement court de deux virages (ex: tourner à droite puis 20 m plus loin à gauche)
-      const dBetween = Math.round(distMeters(curr.lngLat, next.lngLat));
-      const secondAction = next.text.toLowerCase();
+    if (hasRoundaboutCode || (group.length >= 2 && isUturnCluster)) {
       merged.push({
-        lngLat: curr.lngLat,
-        text: `${curr.text}, puis à ${dBetween} mètres, ${secondAction}`
+        lngLat: group[0].lngLat,
+        text: 'Rond-point, regarde ton GPS'
       });
-      i += 2;
+      i = j;
       continue;
     }
 
-    merged.push({ lngLat: curr.lngLat, text: curr.text });
-    i++;
+    // 3. Sinon, s'il y a exactement 2 virages très proches (ex: droite puis 20 m à gauche)
+    if (group.length === 2) {
+      const dBetween = Math.round(distMeters(group[0].lngLat, group[1].lngLat));
+      const secondAction = String(group[1].text || '').toLowerCase();
+      merged.push({
+        lngLat: group[0].lngLat,
+        text: `${group[0].text}, puis à ${dBetween} mètres, ${secondAction}`
+      });
+      i = j;
+      continue;
+    }
+
+    // 4. Consigne simple isolée
+    merged.push({ lngLat: group[0].lngLat, text: group[0].text });
+    i = j;
   }
+
   return merged;
 }
 
@@ -957,9 +976,14 @@ function extractTurnHintsFromBrouter(geojson) {
       const rawLat = latIdx !== -1 ? parseFloat(row[latIdx]) / 1e6 : null;
       const cmd = cmdIdx !== -1 ? row[cmdIdx] : '';
       const text = translateBrouterTurn(cmd);
-      if (rawLon && rawLat && text && cmd !== 'C') {
-        rawHints.push({ lngLat: [rawLon, rawLat], text });
-      }
+      const isRnd = isRoundaboutCommand(cmd);
+if (rawLon && rawLat && (isRnd || (text && cmd !== 'C'))) {
+  rawHints.push({
+    lngLat: [rawLon, rawLat],
+    text: isRnd ? 'Rond-point, regarde ton GPS' : text,
+    isRoundaboutLike: isRnd
+  });
+}
     }
   }
 
@@ -979,30 +1003,35 @@ function extractTurnHintsFromBrouter(geojson) {
       const outB = getBearing(clean[i], clean[i + 1]);
       const diff = normalizeAngle(outB - inB);
 
-      if (Math.abs(diff) >= 42 && Math.abs(diff) <= 165) {
-        let dir = '';
-        if (diff > 115) dir = 'Tournez franchement à droite';
-        else if (diff > 42) dir = 'Tournez à droite';
-        else if (diff < -115) dir = 'Tournez franchement à gauche';
-        else dir = 'Tournez à gauche';
+              if (Math.abs(diff) >= 25 && Math.abs(diff) <= 165) {
+  // Vérifier si ce virage à droite est l'entrée d'un rond-point (suivi d'une courbe à gauche)
+  let isRb = false;
+  if (diff > 20 && diff < 85 && i + 2 < clean.length) {
+    const nextB = getBearing(clean[i + 1], clean[i + 2]);
+    const nextDiff = normalizeAngle(nextB - outB);
+    if (nextDiff < -20) isRb = true;
+  }
 
-        // Vérifier si ce virage à droite est l'entrée d'un rond-point (suivi d'une courbe à gauche)
-        let isRb = false;
-        if (diff > 25 && diff < 85 && i + 2 < clean.length) {
-          const nextB = getBearing(clean[i + 1], clean[i + 2]);
-          const nextDiff = normalizeAngle(nextB - outB);
-          if (nextDiff < -20) isRb = true;
-        }
+  if (isRb) {
+    rawHints.push({
+      lngLat: [clean[i][0], clean[i][1]],
+      text: 'Rond-point, regarde ton GPS',
+      isRoundaboutLike: true
+    });
+  } else if (Math.abs(diff) >= 42) {
+    let dir = '';
+    if (diff > 115) dir = 'Tournez franchement à droite';
+    else if (diff > 42) dir = 'Tournez à droite';
+    else if (diff < -115) dir = 'Tournez franchement à gauche';
+    else dir = 'Tournez à gauche';
 
-        rawHints.push({
-          lngLat: [clean[i][0], clean[i][1]],
-          text: dir,
-          inBearing: inB,
-          outBearing: outB,
-          isRoundaboutLike: isRb
-        });
-      }
-    }
+    rawHints.push({
+      lngLat: [clean[i][0], clean[i][1]],
+      text: dir,
+      isRoundaboutLike: false
+    });
+  }
+}
   }
 
   return mergeConsecutiveTurns(rawHints);
