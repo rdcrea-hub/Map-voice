@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VoicePlanner</title>
+<title>VoiceMap</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
@@ -1006,11 +1006,11 @@ function extractTurnHintsFromBrouter(geojson) {
       if (Math.abs(diff) >= 25 && Math.abs(diff) <= 165) {
         // Vérifier si ce virage à droite est l'entrée d'un rond-point (suivi d'une courbe à gauche)
         let isRb = false;
-        if (diff > 20 && diff < 85 && i + 2 < clean.length) {
-          const nextB = getBearing(clean[i + 1], clean[i + 2]);
-          const nextDiff = normalizeAngle(nextB - outB);
-          if (nextDiff < -20) isRb = true;
-        }
+        if (diff > 30 && diff < 90 && i + 2 < clean.length) {
+  const nextB = getBearing(clean[i + 1], clean[i + 2]);
+  const nextDiff = normalizeAngle(nextB - outB);
+  if (nextDiff < -30) isRb = true;
+}
 
         if (isRb) {
           rawHints.push({
@@ -1309,13 +1309,38 @@ let wakeLockObj = null;
 let navEvents = [];
 let lastSpokenMessage = 'Guidage vocal démarré.';
 
+function getApproachBearing(lngLat) {
+  if (!routeGeoJSON || !routeGeoJSON.features || !routeGeoJSON.features[0]) return null;
+  const coords = routeGeoJSON.features[0].geometry.coordinates;
+  if (!coords || coords.length < 2) return null;
+
+  let bestIdx = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < coords.length; i++) {
+    const d = distMeters(lngLat, coords[i]);
+    if (d < bestDist) {
+      bestDist = d;
+      bestIdx = i;
+    }
+  }
+  // On prend un point ~15 à 25 m avant le virage pour avoir un cap stable
+  const prevIdx = Math.max(0, bestIdx - 2);
+  if (prevIdx === bestIdx) return null;
+  return getBearing(coords[prevIdx], coords[bestIdx]);
+}
+
 function buildNavigationEvents() {
   navEvents = [];
   const turns = cachedTurnHints.length > 0 ? cachedTurnHints : extractTurnHintsFromBrouter(routeGeoJSON);
   turns.forEach((h, idx) => {
     navEvents.push({
-      id: `turn_${idx}`, type: 'turn', lngLat: h.lngLat, text: h.text,
-      warn100Done: false, warn20Done: false
+      id: `turn_${idx}`,
+      type: 'turn',
+      lngLat: h.lngLat,
+      text: h.text,
+      approachBearing: getApproachBearing(h.lngLat),
+      warn100Done: false,
+      warn20Done: false
     });
   });
 
@@ -1362,7 +1387,12 @@ function startPocketNavigation() {
 
       navEvents.forEach(ev => {
         const d = distMeters(userPos, ev.lngLat);
-
+ // Si le GPS donne un cap fiable et que ce virage est dans l'autre sens (> 90° d'écart), on l'ignore
+  const userHeading = pos.coords.heading;
+  if (ev.type === 'turn' && ev.approachBearing !== null && userHeading !== null && !isNaN(userHeading) && pos.coords.speed > 1.5) {
+    const angleDiff = Math.abs(normalizeAngle(userHeading - ev.approachBearing));
+    if (angleDiff > 90) return; // Tu es dans le sens inverse (ex: aller face au virage du retour)
+  }
         if (ev.type === 'turn') {
           if (!ev.warn100Done && d <= 115 && d > 35) {
             ev.warn100Done = true;
