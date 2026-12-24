@@ -1290,8 +1290,8 @@ function speakGuidance(text, beepCount = 2) {
     // Ne pas appeler cancel() pour laisser s'enchaîner deux alertes proches
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'fr-FR';
-    utter.rate = 0.9;
-    utter.pitch = 1.4; // Plus aigu (plage de 0 à 2, 1.0 = normal)
+    utter.rate = 0.8;
+    utter.pitch = 1.25; // Plus aigu (plage de 0 à 2, 1.0 = normal)
     utter.volume = 1.0;
     window.speechSynthesis.speak(utter);
   }, beepCount > 0 ? beepCount * 150 + 100 : 0);
